@@ -36,7 +36,7 @@ hub: waiting_area3 3 1
 hub: restricted_tunnel1 4 0 [zone=restricted color=red max_drones=2]
 hub: restricted_tunnel2 5 0
 hub: priority_bypass1 -3 2 [zone=priority color=cyan]
-hub: convergence 7 0 []
+hub: convergence 7 0
 hub: final_bottleneck 8 0 [ ]
 end_hub: goal 9 0 [color=green]
 
@@ -71,7 +71,7 @@ connection: gate1-gate2 [max_link_capacity=1
 # Valid connection syntax and previously defined zones
 connection: restricted_tunnel1-restricted_tunnel2
 connection: restricted_tunnel2-convergence [max_link_capacity=1]
-connection: waiting_area2-waiting_area3 []
+connection: waiting_area2-waiting_area3 
 connection: convergence-goal
 
 # Undefined zones (well-formed connections)

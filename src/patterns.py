@@ -17,7 +17,7 @@ class Patterns:
         """
 
     _ZONE = r"""
-            (?P<name>\S+)      # one or more of any non-whitespace character
+            (?P<name>[^-\s\[\]]+)      # one or more of any non-whitespace character
             [ ]+               # one or more spaces
             (?P<x>[^\s\[\]]+)  # A character except: any whitespace and []
             [ ]+               # one or more spaces
@@ -32,9 +32,9 @@ class Patterns:
         """
 
     _CONNECTION = r"""
-            (?P<start>[^-\s]+) # one or more chars except '-' and any whitespace
+            (?P<start>[^-\s\[\]]+) # one or more chars except '-' and any whitespace
             -                  # dash
-            (?P<end>[^-\s]+)   # one or more chars except '-' and any whitespace
+            (?P<end>[^-\s\[\]]+)   # one or more chars except '-' and any whitespace
             (?:                # Optional
                 [ ]+           # One or more spaces
                 \[             # '['

@@ -214,7 +214,6 @@ class Parser:
                     )
                 )
                 return None
-
             start, end = connection.start, connection.end
             current = frozenset({start, end})
 
