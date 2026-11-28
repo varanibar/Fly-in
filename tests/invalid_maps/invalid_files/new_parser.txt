@@ -1,18 +1,20 @@
 # Medium Level 2: Circular loop with restricted zones
-nb_drones: 6
+nb_drones: 0
 
 start_hub: start 0 0 [color=green]
 hub: loop_a 1 a [color=orange max_drones=2]
 hub: loop_b 2 0 [color=rainbow max_drones=2]
 hub: loop_c 2 1 [color=r max_drones=2]
 hub: loop_d 1 1 [max_drones=2]
-hub: exit_point 3 0 [zone=restricted  color=blue]
+hub: exit_point 3a 0 [zone=restricted  color=blue]
 end_hub: goal 4 0 [color=red]
 
 connection: start-loop_a [max_link_capacity=2]
+connection: start-loop_a [max_link_capacity=2]
 connection: loop_a-loop_b [max_link_capacity=2]
-connection: loop_b-loop_c [max_link_capacity=2]
+connection: loop_b-loo_c- [max_link_capaity=2]
 connection: loop_c-loop_d [max_link_capacity=2a]
-connection: loop_d-loop_a [max_link_capacity=2]
-connection: loop_b-exit_point
+connection: loop_d-loop_a []
+connection: lop_b-exit_point
+
 connection: exit_point-goal
