@@ -4,14 +4,21 @@ from enum import StrEnum
 from pydantic import (
     BaseModel,
     Field,
-    ValidationError,
     model_validator,
     field_validator
     )
+from dataclasses import dataclass
 import webcolors
 from pydantic_core import PydanticCustomError
 
 # Project modules
+
+GREEN = "\033[92m"
+RED = "\033[91m"
+BLUE = "\033[94m"
+CYAN = "\033[96m"
+BOLD = "\033[1m"
+RESET = "\033[0m"
 
 class ZoneTypes(StrEnum):
     NORMAL = "normal"
@@ -159,23 +166,55 @@ class Connection(BaseModel):
         raise PydanticCustomError(err_type, err_msg)
 
 
-class Map(BaseModel):
-    nb_drones: int = Field(gt=0)
+@dataclass
+class Map:
+    nb_drones: int
     start_zone: Zone
     end_zone: Zone
     zones: list[Zone]
     connections: list[Connection]
 
-    def show(self) -> None:
-        print(f"nb_drones = {self.nb_drones}")
-        start = self.start_zone
-        end = self.end_zone
-        print()
-        print(f"start_zone = {start.name} {start.x} {start.y} {start.metadata}")
-        print(f"end_zone = {end.name} {end.x} {end.y} {end.zone_type} {end.color} {end.max_drones}")
-        print()
-        for z in self.zones:
-            print(f"zone = {z.name} {z.x} {z.y} {z.zone_type} {z.color} {z.max_drones}")
-        print()
-        for c in self.connections:
-            print(f"connection = {c}")
+    def __repr__(self) -> str:
+        zones = "".join(
+            f"        {zone!r},\n"
+            for zone in self.zones
+        )
+
+        connections = "".join(
+            f"        {connection!r},\n"
+            for connection in self.connections
+        )
+
+        return (
+            f"{self.__class__.__name__}(\n"
+            f"    nb_drones={self.nb_drones},\n\n"
+            f"    start_zone={self.start_zone!r},\n\n"
+            f"    end_zone={self.end_zone!r},\n\n"
+            f"    zones=[\n{zones}    ],\n\n"
+            f"    connections=[\n{connections}    ]\n"
+            f")"
+        )
+
+    def __str__(self) -> str:
+        zones = "\n".join(
+            f"    - {zone.name} ({zone.x}, {zone.y})"
+            for zone in self.zones
+        )
+
+        connections = "\n".join(
+            f"    - {connection.start} <-> {connection.end}"
+            for connection in self.connections
+        )
+
+        return (
+            f"\n{BOLD}{CYAN}MAP OVERVIEW{RESET}\n"
+            f"{'─' * 40}\n"
+            f"Number of drones: {self.nb_drones}\n"
+            f"Start zone: {self.start_zone.name}\n"
+            f"End zone:   {self.end_zone.name}\n"
+            f"\n{BOLD}Zones ({len(self.zones)}){RESET}\n"
+            f"{zones}\n"
+            f"\n{BOLD}Connections ({len(self.connections)}){RESET}\n"
+            f"{connections}\n"
+            f"{'─' * 40}"
+        )

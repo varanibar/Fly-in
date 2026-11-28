@@ -24,15 +24,15 @@ def main() -> None:
         print(f"{BOLD}   Parsing data...{RESET}", end="")
 
         map = parser.get_data()
-        print(f"{GREEN}{BOLD}  >> Raw data obtained successfully!{RESET}")
+        print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
 
-        map.show()
-
+        print(map)
 
     except FlyInErrors as errors:
         print(f"{RED}{BOLD}  xx {errors}{RESET}")
         for err in errors.details:
-            print(err)
+            print(repr(err))
+
 
 
     # except Exception as err:

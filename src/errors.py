@@ -16,94 +16,80 @@ class FlyInErrors(Exception):
 
 
 class CustomErrors(Exception):
-    def __init__(self) -> None:
-        super().__init__()
+    _color = GREEN
+    def __init__(
+            self,
+            idx: int | None,
+            input: str | None,
+            type: str,
+            msg: str
+        ) -> None:
+        super().__init__(msg)
+
+        self.idx = idx
+        self.input = input
+        self.type = type
+        self.msg = msg
+
+    def __repr__(self) -> str:
+        return(
+            f"{self.__class__.__name__}("
+            f"idx={self.idx}  "
+            f"type={self.type}  "
+            f"input='{self.input}'\n"
+            f"           msg='{self.msg})'"
+        )
+
+    def __str__(self) -> str:
+        if self.idx == None:
+            return(
+                F"{BOLD}{self._color}  > Absent data:\n{RESET}"
+                f"          {BOLD}Type: {RESET}{self.type}\n"
+                f"          {BOLD}Msg:  {RESET}{self.msg}\n"
+            )
+
+        return(
+            f"{BOLD}{self._color}  > Line {self.idx} -> {RESET}{BOLD}'{self.input}'{RESET}\n"
+            f"          Type: {RESET}{self.type}\n"
+            f"          Msg:  {RESET}{self.msg}\n"
+        )
 
 
 class SyntaxErr(CustomErrors):
-    def __init__(
-            self,
-            idx: int | None,
-            input: str | None,
-            type: str,
-            msg: str
-        ) -> None:
-        super().__init__()
-
-        self.idx = idx
-        self.input = input
-        self.type = type
-        self.msg = msg
-
-    def __str__(self) -> str:
-        if self.idx == None:
-            return(
-                F"{BOLD}{RED}  > Absent data:\n{RESET}"
-                f"          {BOLD}Type: {RESET}{self.type}\n"
-                f"          {BOLD}Msg:  {RESET}{self.msg}\n"
-            )
-
-        return(
-            f"{BOLD}{RED}  > Line {self.idx} -> {RESET}{BOLD}'{self.input}'{RESET}\n"
-            f"          Type: {RESET}{self.type}\n"
-            f"          Msg:  {RESET}{self.msg}\n"
-        )
+    _color = RED
 
 
 class RegexErr(CustomErrors):
-    def __init__(
-            self,
-            idx: int | None,
-            input: str | None,
-            type: str,
-            msg: str
-        ) -> None:
-        super().__init__()
-
-        self.idx = idx
-        self.input = input
-        self.type = type
-        self.msg = msg
-
-    def __str__(self) -> str:
-        if self.idx == None:
-            return(
-                F"{BOLD}{BLUE}  > Absent data:\n{RESET}"
-                f"          {BOLD}Type: {RESET}{self.type}\n"
-                f"          {BOLD}Msg:  {RESET}{self.msg}\n"
-            )
-
-        return(
-            f"{BOLD}{BLUE}  > Line {self.idx} -> {RESET}{BOLD}'{self.input}'{RESET}\n"
-            f"          Type: {RESET}{self.type}\n"
-            f"          Msg:  {RESET}{self.msg}\n"
-        )
+    _color = BLUE
 
 
 class PydanticErr(CustomErrors):
+    _color = ORANGE
+
     def __init__(
             self,
             idx: int | None,
             input: str | None,
             err: ValidationError
         ) -> None:
-        self.idx = idx
-        self.input = input
+
         self.validation_errors = err.errors()
-        super().__init__()
 
-    def __str__(self) -> str:
         msg = f"Found {len(self.validation_errors)} validation errors"
-        connector = "\n                 - "
-        for error in self.validation_errors:
-            type = str(error["type"])
-            loc = ".".join(map(str, error["loc"]))
-            err_msg = str(error["msg"])
-            tmp = " -> ".join([type, loc, err_msg])
 
-            msg = connector.join([msg, tmp])
-        return(
-            f"{BOLD}{ORANGE}  > Line {self.idx} -> {RESET}{BOLD}'{self.input}'{RESET}\n"
-            f"          Type: {RESET}{type}\n"
-            f"          Msg:  {RESET}{msg}\n"
+        for error in self.validation_errors:
+            err_type = str(error["type"])
+            err_loc = ".".join(map(str, error["loc"]))
+            err_msg = str(error["msg"])
+
+            msg += (
+                f"\n                 - "
+                f"{err_type} -> {err_loc} -> {err_msg}"
+            )
+
+        super().__init__(
+            idx=idx,
+            input=input,
+            type="pydantic",
+            msg=msg
         )
