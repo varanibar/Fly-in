@@ -17,7 +17,7 @@ class Patterns:
         """
 
     _ZONE = r"""
-            (?P<name>[^-\s\[\]]+)      # one or more of any non-whitespace character
+            (?P<name>[^\s\[\]]+)      # one or more of any non-whitespace character
             [ ]+               # one or more spaces
             (?P<x>[^\s\[\]]+)  # A character except: any whitespace and []
             [ ]+               # one or more spaces

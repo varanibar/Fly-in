@@ -8,12 +8,6 @@ ORANGE = "\033[38;5;208m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
-class FlyInErrors(Exception):
-    def __init__(self, err_list: list[CustomErrors]) -> None:
-        self.details = err_list
-        self.msg = f"{RED}{BOLD}Caught {len(err_list)} errors.{RESET}"
-        super().__init__(self.msg)
-
 
 class CustomErrors(Exception):
     _color = GREEN
@@ -79,12 +73,15 @@ class PydanticErr(CustomErrors):
 
         for error in self.validation_errors:
             err_type = str(error["type"])
-            err_loc = ".".join(map(str, error["loc"]))
+            err_loc = ": ".join(map(str, error["loc"]))
+            if not err_loc:
+                err_loc = "model_validator"
             err_msg = str(error["msg"])
+            tmp = " -> ".join([err_type, err_loc, err_msg])
+            print(tmp)
 
             msg += (
-                f"\n                 - "
-                f"{err_type} -> {err_loc} -> {err_msg}"
+                f"\n                 - {tmp}"
             )
 
         super().__init__(
@@ -93,3 +90,11 @@ class PydanticErr(CustomErrors):
             type="pydantic",
             msg=msg
         )
+
+
+class FlyInErrors(Exception):
+    def __init__(self, err_list: list[CustomErrors]) -> None:
+        self.details = err_list
+        self.msg = f"{RED}{BOLD}Caught {len(err_list)} errors.{RESET}"
+        super().__init__(self.msg)
+

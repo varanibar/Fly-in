@@ -8,7 +8,6 @@ from pydantic import (
     field_validator
     )
 from dataclasses import dataclass
-import webcolors
 from pydantic_core import PydanticCustomError
 
 # Project modules
@@ -20,6 +19,7 @@ CYAN = "\033[96m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
+
 class ZoneTypes(StrEnum):
     NORMAL = "normal"
     BLOCKED = "blocked"
@@ -28,29 +28,15 @@ class ZoneTypes(StrEnum):
 
 
 class ZoneMetadata(BaseModel):
-    zone: ZoneTypes = ZoneTypes.NORMAL
-    color: webcolors.IntegerRGB = Field(default=None)
+    zone: ZoneTypes = Field(default=ZoneTypes.NORMAL)
+    color: str | None = Field(default=None, pattern=r"^[a-zA-Z]+$")
     max_drones: int = Field(default=1, gt=0)
 
     model_config = {"extra": "forbid"}  # reject unknown metadata properties
 
-    @field_validator("color", mode="before")
-    def get_rgb(cls, color: str) -> webcolors.IntegerRGB:
-
-        try:
-            rgb = webcolors.name_to_rgb(color)
-
-        except Exception as err:
-            raise PydanticCustomError(
-                    "invalid_color",
-                    f"'{color}' is not valid"
-                    )
-
-        return rgb
-
     @model_validator(mode="before")
     @classmethod
-    def get_tags(cls, metadata: Any) -> str | Any:
+    def get_tags(cls, metadata: Any) -> Any:
         #it can be a str or an empty dict (bc handle_missing_metadata())
         if not isinstance(metadata, str):
             return metadata  # an empty dict, gets filled with the default values
@@ -65,14 +51,21 @@ class ZoneMetadata(BaseModel):
                 "trailing, or repeated spaces"
                 )
 
+        if len(parts) > 3:
+            raise PydanticCustomError(
+                "too_many_parts",
+                "A max of 3 tags is allowed. "
+                "Make sure no extra espaces are found in between."
+                )
+
         tags = {}  # to keep track of the tags
 
         for tag in parts:
             key, separator, value = tag.partition("=")
 
             if not separator or not key or not value:
-                err_type = "invalid_tag"
-                err_msg = f"Invalid metadata tag: '{tag}'"
+                err_type = "invalid_format"
+                err_msg = f"Invalid format: '{tag}'. Expected <tag>=<value>"
 
             elif key in tags:
                 err_type = "duplicate_tag"
@@ -80,9 +73,11 @@ class ZoneMetadata(BaseModel):
 
             else:
                 tags[key] = value
-                return tags # dict containing the tags, ready for field validation
+                continue
 
-        raise PydanticCustomError(err_type, err_msg)
+            raise PydanticCustomError(err_type, err_msg)
+
+        return tags # dict containing the tags, ready for field validation
 
 
 class Zone(BaseModel):
@@ -94,7 +89,7 @@ class Zone(BaseModel):
     # If metadata=None, we need to have the default values
     @field_validator("metadata", mode="before")
     @classmethod
-    def handle_missing_metadata(cls, metadata: str | None) -> str | Any:
+    def handle_missing_metadata(cls, metadata: str | None) ->  Any:
         if metadata is None: #In case its None, we need the default values
             return {}  # an empty dict, gets filled with the default values
         return metadata
@@ -104,7 +99,7 @@ class Zone(BaseModel):
         return self.metadata.zone
 
     @property
-    def color(self) -> webcolors.IntegerRGB:
+    def color(self) -> str | None:
         return self.metadata.color
 
     @property

@@ -31,7 +31,7 @@ def main() -> None:
     except FlyInErrors as errors:
         print(f"{RED}{BOLD}  xx {errors}{RESET}")
         for err in errors.details:
-            print(repr(err))
+            print((err))
 
 
 
