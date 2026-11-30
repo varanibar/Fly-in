@@ -1,6 +1,15 @@
+MAIN = main.py
+MAP = tests/valid_maps/easy/01_linear_path.txt
+PY = python3
+
+
 #------------COLORS
 GREEN = \033[1;92m
 RED = \033[1;91m
+BLUE = \033[94m
+CYAN = \033[96m
+ORANGE = \033[38;5;208m
+BOLD = \033[1m
 RESET = \033[0m # resets all terminal colors and text styles back to their default normal state.
 
 #------------TOOLS
@@ -18,11 +27,14 @@ RESET = \033[0m # resets all terminal colors and text styles back to their defau
 # ** Install project dependencies using pip, uv, pipx, or any other package
 # ** manager of your choice.
 # */
+install:
+	pip install -r requirements.txt
 
-# /*
-# ** RUN
-# ** Execute the main script of your project (e.g., via Python interpreter).
-# */
+
+run:
+	@echo "Running $(BOLD)'$(MAIN)'$(RESET)with $(BOLD)$(MAP)$(RESET)"
+	$(PY) $(MAIN) $(MAP)
+
 
 # /*
 # ** DEBUG
@@ -56,22 +68,25 @@ clean:
 
 lint:
 	@status=0; \
-	echo "=== flake8 ==="; \
-	python3 -m flake8 . || status=1; \
-	echo "\n=== mypy ==="; \
-	python3 -m mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	echo "$(RED)=== flake8 ===$(RESET)"; \
+	$(PY) -m flake8 main.py src/ || status=1; \
+	echo ""; \
+	echo "$(RED)\n=== mypy ===$(RESET)"; \
+ 	$(PY) -m mypy main.py src/ \
+	--warn-return-any --warn-unused-ignores --ignore-missing-imports \
+	--disallow-untyped-defs --check-untyped-defs || status=1; \
 	exit $$status
 
-# /*
-# ** LINT-STRICT
-# ** (optional) Execute the commands flake8 . and mypy . --strict
-# */
+
 lint-strict:
 	@status=0; \
-	echo "=== flake8 ==="; \
-	python3 -m flake8 . || status=1; \
-	echo "\n=== mypy ==="; \
-	python3 -m mypy --strict . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	echo "$(RED)=== flake8 ===$(RESET)"; \
+	$(PY) -m flake8 main.py src/ || status=1; \
+	echo ""; \
+	echo "$(RED)\n=== mypy ===$(RESET)"; \
+ 	$(PY) -m mypy main.py src/ \
+	--strict --warn-return-any --warn-unused-ignores --ignore-missing-imports \
+	--disallow-untyped-defs --check-untyped-defs || status=1; \
 	exit $$status
 
 #------------ADDITIONAL COMMANDS
@@ -79,21 +94,10 @@ lint-strict:
 parse:
 	clear
 	@echo "$(GREEN) Parsing files....$(RESET)"
-	python3 src/file_parser.py
-
-t-val-zone:
-	clear
-	python3 -m tests.zone_testing tests/valid_maps
-	find . -type d -name "__pycache__" -exec rm -rf {} +
-	rm -rf __pycache__ .mypy_cache
-	rm -rf */__pycache__ */.mypy_cache
-
-t-inval-zone:
-	clear
-	python3 -m tests.zone_testing tests/invalid_maps/invalid_zones
+	$(PY) main.py tests/invalid_maps/invalid_files/new_parser.txt
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf __pycache__ .mypy_cache
 	rm -rf */__pycache__ */.mypy_cache
 
 
-.PHONY: run, clean, lint, lint-strict, parse, t-val-zone, t-inval-zone
+.PHONY: run, clean, lint, lint-strict, parse

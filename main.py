@@ -2,8 +2,16 @@ from pathlib import Path
 import sys
 
 #Project modules
-from src.parser import Parser
-from src.errors import FlyInErrors
+try:
+    from src import Parser, FlyInErrors
+except ModuleNotFoundError as e:
+    print(f"Error: missing dependency '{e.name}'. "
+          f"Install it with: pip install {e.name}", file=sys.stderr)
+    sys.exit(1)
+except ImportError as e:
+    print(f"Error: failed to import required modules: {e}", file=sys.stderr)
+    sys.exit(1)
+
 
 GREEN = "\033[92m"
 RED = "\033[91m"
@@ -34,9 +42,8 @@ def main() -> None:
             print((err))
 
 
-
-    # except Exception as err:
-    #     print(f"{RED}{BOLD}Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    except Exception as err:
+        print(f"{RED}{BOLD}Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 

@@ -1,5 +1,6 @@
 from pydantic import ValidationError
 
+
 GREEN = "\033[92m"
 RED = "\033[91m"
 BLUE = "\033[94m"
@@ -78,7 +79,6 @@ class PydanticErr(CustomErrors):
                 err_loc = "model_validator"
             err_msg = str(error["msg"])
             tmp = " -> ".join([err_type, err_loc, err_msg])
-            print(tmp)
 
             msg += (
                 f"\n                 - {tmp}"
