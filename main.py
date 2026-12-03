@@ -4,6 +4,7 @@ import sys
 #Project modules
 try:
     from src import Parser, FlyInErrors
+    from src.graph import Graph
 except ModuleNotFoundError as e:
     print(f"Error: missing dependency '{e.name}'. "
           f"Install it with: pip install {e.name}", file=sys.stderr)
@@ -33,8 +34,10 @@ def main() -> None:
 
         map = parser.get_data()
         print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
-
         print(map)
+
+        graph = Graph(map)
+
 
     except FlyInErrors as errors:
         print(f"{RED}{BOLD}  xx {errors}{RESET}")
@@ -42,8 +45,8 @@ def main() -> None:
             print((err))
 
 
-    except Exception as err:
-        print(f"{RED}{BOLD}Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    # except Exception as err:
+    #     print(f"{RED}{BOLD}Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 

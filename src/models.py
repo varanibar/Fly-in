@@ -192,12 +192,12 @@ class Map:
 
     def __str__(self) -> str:
         zones = "\n".join(
-            f"    - {zone.name} ({zone.x}, {zone.y})"
+            f"    - {zone.name} (x={zone.x}, y={zone.y})   max_drones={zone.max_drones}"
             for zone in self.zones
         )
 
         connections = "\n".join(
-            f"    - {connection.start} <-> {connection.end}"
+            f"    - {connection.start} <-> {connection.end}   max_link_capacity={connection.max_link_capacity}"
             for connection in self.connections
         )
 
@@ -205,8 +205,8 @@ class Map:
             f"\n{BOLD}{CYAN}MAP OVERVIEW{RESET}\n"
             f"{'─' * 40}\n"
             f"Number of drones: {self.nb_drones}\n"
-            f"Start zone: {self.start_zone.name}\n"
-            f"End zone:   {self.end_zone.name}\n"
+            f"Start zone: {self.start_zone.name}  max_drones={self.start_zone.max_drones}\n"
+            f"End zone:   {self.end_zone.name}  max_drones={self.end_zone.max_drones}\n"
             f"\n{BOLD}Zones ({len(self.zones)}){RESET}\n"
             f"{zones}\n"
             f"\n{BOLD}Connections ({len(self.connections)}){RESET}\n"
