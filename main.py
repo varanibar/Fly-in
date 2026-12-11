@@ -37,6 +37,7 @@ def main() -> None:
         print(map)
 
         graph = Graph(map)
+        graph.run()
 
 
     except FlyInErrors as errors:

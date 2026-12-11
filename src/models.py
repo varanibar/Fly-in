@@ -160,6 +160,10 @@ class Connection(BaseModel):
         err_msg = "Start zone and end zone can't be the same"
         raise PydanticCustomError(err_type, err_msg)
 
+    @property
+    def name(self) -> str:
+        return f"{self.start}-{self.end}"
+
 
 @dataclass
 class Map:
@@ -192,12 +196,12 @@ class Map:
 
     def __str__(self) -> str:
         zones = "\n".join(
-            f"    - {zone.name} (x={zone.x}, y={zone.y})   max_drones={zone.max_drones}"
+            f"    - {zone.name} (x={zone.x}, y={zone.y})   max_drones={zone.max_drones}   type={zone.zone_type}"
             for zone in self.zones
         )
 
         connections = "\n".join(
-            f"    - {connection.start} <-> {connection.end}   max_link_capacity={connection.max_link_capacity}"
+            f"    - {connection.name}   max_link_capacity={connection.max_link_capacity}"
             for connection in self.connections
         )
 
