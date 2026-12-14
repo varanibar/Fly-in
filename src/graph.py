@@ -26,6 +26,7 @@ class Vertex():
     is_blocked: bool = field(init=False)
     turns_cost: int = field(init=False)
     current_drones: int = field(init=False, default=0)
+    neighbors: list[Vertex] = field(init=False, default_factory=list, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.is_priority = self.zone_type.name == ZoneTypes.PRIORITY.name
@@ -39,10 +40,10 @@ Adjacency = dict[str, list[Vertex]]    # zone name -> list of neighbor names
 Turns = dict[int, list[str]]        # turn number -> list of moves that happen that turn
 Links = dict[tuple[str, str], Connection]    # (zone, zone) -> its connection
 
-@dataclass
+@dataclass(order=True) #heapq needs to be able to compare the objects in the queue. Ordering needs to be implemented
 class QueueItem:
     cost: float
-    name: str
+    vertex: Vertex = field(compare=False) #only compares the cost not the vertex objects
 
 
 class Graph:
@@ -54,20 +55,27 @@ class Graph:
         self._connections = map.connections
 
         self._vertices = self._create_vertices()
+        self._connect_vertices()
         self._adjacency = self._build_adjacency()
         self._links = self._build_links()
 
     def _create_vertices(self) -> dict[str, Vertex]:
+        # central dictionary where we can retrieve
+        # any vertex by its unique name
         vertices: dict[str, Vertex] = {}
-        start = self._start_zone
-        end = self._end_zone
+        start_zone = self._start_zone
+        end_zone = self._end_zone
 
-        vertices[start.name] = self._make_vertex(zone=start, is_start=True)
+        vertices[start_zone.name] = self._make_vertex(
+            zone=start_zone, is_start=True
+            )
 
         for zone in self._zones:
             vertices[zone.name] = self._make_vertex(zone)
 
-        vertices[end.name] = self._make_vertex(zone=end, is_end=True)
+        vertices[end_zone.name] = self._make_vertex(
+            zone=end_zone, is_end=True
+            )
 
         return vertices
 
@@ -77,7 +85,8 @@ class Graph:
                 is_start: bool = False,
                 is_end: bool = False
                 ) -> Vertex:
-
+        # Creating a vertex from a zone, this object contains
+        # more information than the zone class (maybe i can just use zone?)
         return Vertex(
             name=zone.name,
             x=zone.x,
@@ -88,6 +97,15 @@ class Graph:
             is_start=is_start,
             is_end=is_end
         )
+
+    def _connect_vertices(self) -> None:
+        for connection in self._connections:
+            vertex_a = self._vertices[connection.start]
+            vertex_b = self._vertices[connection.end]
+
+            vertex_a.neighbors.append(vertex_b)
+            vertex_b.neighbors.append(vertex_a)
+
 
     def _build_adjacency(self) -> Adjacency:
         adjacency: Adjacency = {
@@ -116,33 +134,41 @@ class Graph:
 
 
     def dijkstra(self)-> list[str]:
-        start: str = self._start_zone.name
-        end: str = self._end_zone.name
+        start: Vertex = self._vertices[self._start_zone.name]
+        end: Vertex = self._vertices[self._end_zone.name]
 
         best_costs: Costs = {name: float("inf") for name in self._vertices}
         came_from: CameFrom = {name: None for name in self._vertices}
         queue: list[QueueItem] = [QueueItem(0, start)]
 
-        best_costs[start] = 0
+        best_costs[start.name] = 0
+        print(best_costs)
         while queue:
-            current = heapq.heappop(queue)
-            logged_cost = best_costs[current.name]
-            if current.cost > logged_cost:
+            print(queue)
+            item: QueueItem = heapq.heappop(queue) #information about the current search candidate
+            current = item.vertex                  #the vertex currently being explored
+            logged_cost = best_costs[current.name] #last cost 
+            print(f"current = {current}")
+            print(f"current.turns_cost = {item.cost}")
+            print(f"logged_cost = {logged_cost}")
+            if item.cost > logged_cost:
                 continue
-            if current.name == end:
+            if current.is_end:
                 break
-
-            for neighbor in self._adjacency[current.name]:
+            print(f"current = {current}")
+            print(f"neighbors = {current.neighbors}")
+            for neighbor in current.neighbors:
                 if neighbor.is_blocked:
                     continue
-                new_cost = current.cost + neighbor.turns_cost
-                logged_cost = best_costs[neighbor]
+                new_cost = current.turns_cost + neighbor.turns_cost
+                logged_cost = best_costs[neighbor.name]
                 if new_cost < logged_cost:
-                    best_costs[neighbor] = new_cost
-                    came_from[neighbor] = current.name
-                    heapq.heappush(queue, QueueItem(new_cost, neighbor))
+                    best_costs[neighbor.name] = new_cost
+                    came_from[neighbor.name] = current.name
+                    heapq.heappush(queue, QueueItem(new_cost, neighbor.name))
 
-        if best_costs[end] == float("inf"):
+        print(best_costs)
+        if best_costs[end.name] == float("inf"):
             raise ValueError("No path from start to end")
 
         path: list[str] = []

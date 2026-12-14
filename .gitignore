@@ -1,2 +1,4 @@
 other
 maps
+__pycache__
+.mypy_cache
