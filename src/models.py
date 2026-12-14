@@ -1,4 +1,4 @@
-
+# Built-in modules
 from typing import Any
 from enum import StrEnum
 from pydantic import (
@@ -9,8 +9,6 @@ from pydantic import (
     )
 from dataclasses import dataclass
 from pydantic_core import PydanticCustomError
-
-# Project modules
 
 GREEN = "\033[92m"
 RED = "\033[91m"
@@ -95,7 +93,7 @@ class Zone(BaseModel):
         return metadata
 
     @property
-    def zone_type(self) -> str:
+    def zone_type(self) -> ZoneTypes:
         return self.metadata.zone
 
     @property

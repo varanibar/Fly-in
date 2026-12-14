@@ -1,7 +1,11 @@
-from .models import Map, Zone, Connection, ZoneTypes
+# Built-in modules
+from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import IntEnum
 import heapq
+
+# Project modules
+from .models import Map, Zone, Connection, ZoneTypes
 
 class MovementCosts(IntEnum):
     NORMAL = 1
@@ -11,7 +15,7 @@ class MovementCosts(IntEnum):
 
 
 @dataclass
-class Vertex():
+class Vertex:
     name: str
     x: int
     y: int
@@ -23,21 +27,20 @@ class Vertex():
     is_end: bool = False
 
     is_priority: bool = field(init=False)
+    is_restricted: bool = field(init=False)
     is_blocked: bool = field(init=False)
-    turns_cost: int = field(init=False)
+
+    turn_cost: int = field(init=False)
     current_drones: int = field(init=False, default=0)
     neighbors: list[Vertex] = field(init=False, default_factory=list, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        self.is_priority = self.zone_type.name == ZoneTypes.PRIORITY.name
-        self.is_blocked = self.zone_type.name == ZoneTypes.BLOCKED.name
-        self.turns_cost = MovementCosts[self.zone_type.name].value
+        self.is_priority = self.zone_type == ZoneTypes.PRIORITY
+        self.is_restricted = self.zone_type == ZoneTypes.RESTRICTED
+        self.is_blocked = self.zone_type == ZoneTypes.BLOCKED
+        self.turn_cost = MovementCosts[self.zone_type.name].value
 
 
-Costs = dict[str, float]            # zone name -> cheapest cost found
-CameFrom = dict[str, str | None]    # zone name -> zone we came from
-Adjacency = dict[str, list[Vertex]]    # zone name -> list of neighbor names
-Turns = dict[int, list[str]]        # turn number -> list of moves that happen that turn
 Links = dict[tuple[str, str], Connection]    # (zone, zone) -> its connection
 
 @dataclass(order=True) #heapq needs to be able to compare the objects in the queue. Ordering needs to be implemented
@@ -46,18 +49,38 @@ class QueueItem:
     vertex: Vertex = field(compare=False) #only compares the cost not the vertex objects
 
 
+@dataclass
+class Drone:
+    drone_id: int
+    current_vertex: Vertex
+
+    path: list[Vertex] = field(default_factory=list)
+    path_index: int = field(init=False, default=0)
+
+    in_transit: Connection | None = field(init=False, default=None)
+
+    def __repr__(self) -> str:
+        return (
+            f"Drone("
+            f"drone_id={self.drone_id}, "
+            f"current_vertex={self.current_vertex.name!r}, "
+            f"path={[vertex.name for vertex in self.path]}, "
+            f"path_index={self.path_index}"
+            f")"
+        )
+
 class Graph:
-    def __init__(self, map: Map) -> None:
-        self._nb_drones = map.nb_drones
-        self._start_zone = map.start_zone
-        self._end_zone = map.end_zone
-        self._zones = map.zones
-        self._connections = map.connections
+    def __init__(self, map_data: Map) -> None:
+        self._nb_drones = map_data.nb_drones
+        self._start_zone = map_data.start_zone
+        self._end_zone = map_data.end_zone
+        self._zones = map_data.zones
+        self._connections = map_data.connections
 
         self._vertices = self._create_vertices()
         self._connect_vertices()
-        self._adjacency = self._build_adjacency()
         self._links = self._build_links()
+        self._drones = self._create_drones()
 
     def _create_vertices(self) -> dict[str, Vertex]:
         # central dictionary where we can retrieve
@@ -86,7 +109,7 @@ class Graph:
                 is_end: bool = False
                 ) -> Vertex:
         # Creating a vertex from a zone, this object contains
-        # more information than the zone class (maybe i can just use zone?)
+        # more information than the zone class
         return Vertex(
             name=zone.name,
             x=zone.x,
@@ -106,21 +129,6 @@ class Graph:
             vertex_a.neighbors.append(vertex_b)
             vertex_b.neighbors.append(vertex_a)
 
-
-    def _build_adjacency(self) -> Adjacency:
-        adjacency: Adjacency = {
-            name: [] for name in self._vertices
-            }
-
-        for connection in self._connections:
-            a = self._vertices[connection.start]
-            b = self._vertices[connection.end]
-
-            adjacency[a.name].append(b)
-            adjacency[b.name].append(a)
-
-        return adjacency
-
     def _build_links(self) -> Links:
         links: Links = {}
 
@@ -132,98 +140,175 @@ class Graph:
 
         return links
 
-
     def dijkstra(self)-> list[str]:
         start: Vertex = self._vertices[self._start_zone.name]
         end: Vertex = self._vertices[self._end_zone.name]
 
-        best_costs: Costs = {name: float("inf") for name in self._vertices}
-        came_from: CameFrom = {name: None for name in self._vertices}
+        best_costs: dict[str, float] = {
+            name: float("inf") for name in self._vertices
+            }            # zone name: cheapest cost found
+
+        came_from: dict[str, str | None] = {
+            name: None for name in self._vertices
+            }    # zone name: zone we came from
+
         queue: list[QueueItem] = [QueueItem(0, start)]
 
         best_costs[start.name] = 0
-        print(best_costs)
+        idx = 0
         while queue:
-            print(queue)
-            item: QueueItem = heapq.heappop(queue) #information about the current search candidate
-            current = item.vertex                  #the vertex currently being explored
-            logged_cost = best_costs[current.name] #last cost 
-            print(f"current = {current}")
-            print(f"current.turns_cost = {item.cost}")
-            print(f"logged_cost = {logged_cost}")
-            if item.cost > logged_cost:
+            # print(f"\nITERATION = {idx}")
+            idx += 1
+            # print(f"QUEUE[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
+            item: QueueItem = heapq.heappop(queue)
+            current = item.vertex
+            # print(f"POPPED = {current.name}")
+
+            best_cost = best_costs[current.name]
+            # print(f"best_cost = {best_cost}     vs      item.cost={item.cost}       -> {best_cost < item.cost}")
+            if best_cost < item.cost:
                 continue
+
             if current.is_end:
                 break
-            print(f"current = {current}")
-            print(f"neighbors = {current.neighbors}")
+
+            # print(f"QUEUE BEFORE NEIGHBORS[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
+            # print(f"    NEIGHBORS(len={len(current.neighbors)}) = {[nbr.name for nbr in current.neighbors]}")
             for neighbor in current.neighbors:
+                # print(f"        NEIGHBOR={neighbor.name} ----- is_blocked:{neighbor.is_blocked}")
                 if neighbor.is_blocked:
                     continue
-                new_cost = current.turns_cost + neighbor.turns_cost
-                logged_cost = best_costs[neighbor.name]
-                if new_cost < logged_cost:
-                    best_costs[neighbor.name] = new_cost
+                nbr_new_cost = item.cost + neighbor.turn_cost
+                nbr_best_cost = best_costs[neighbor.name]
+                # print(f"        nbr_new_cost={nbr_new_cost}     vs      nbr_best_cost={nbr_best_cost}       ->{nbr_new_cost < nbr_best_cost}")
+                if nbr_new_cost < nbr_best_cost:
+                    best_costs[neighbor.name] =  nbr_new_cost
                     came_from[neighbor.name] = current.name
-                    heapq.heappush(queue, QueueItem(new_cost, neighbor.name))
 
-        print(best_costs)
+                    new_item = QueueItem(nbr_new_cost, neighbor)
+                    heapq.heappush(queue, new_item)
+                    # print(f"        >>>>NEW ITEM = ({new_item.cost}, {new_item.vertex.name})")
+
+                    # print(f"        >>>>QUEUE = {[(i.cost , i.vertex.name) for i in queue]}")
+
+            # print(f"QUEUE AFTER NEIGHBORS[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
+
+        # print("\nBEST COSTS =")
+        # print(best_costs)
         if best_costs[end.name] == float("inf"):
             raise ValueError("No path from start to end")
 
         path: list[str] = []
-        node: str | None = end
-        while node is not None:
-            path.append(node)
-            node = came_from[node]
+        name: str | None = end.name
+        while name is not None:
+            path.append(name)
+            name = came_from[name]
 
         return path[::-1]
 
-    def path_to_turns(self, path: list[str]) -> Turns:
-        print(f"path = {path}")
-        turns: Turns = {}
-        for id in range(1, self._nb_drones + 1):
-            print(f"DRONE {id}")
-            current_turn: int = id - 1
-            print(f"current_turn = {current_turn}")
+    def _create_drones(self) -> list[Drone]:
+        start: Vertex = self._vertices[self._start_zone.name]
+        end: Vertex = self._vertices[self._end_zone.name]
+        start.current_drones = self._nb_drones
+        end.max_drones = self._nb_drones
 
-            for i in range(len(path) - 1):
-                src_zone: str = path[i]
-                dst_zone: str = path[i + 1]
-                cost_to_dst: int = self._vertices[dst_zone].turns_cost
+        drones: list[Drone] = []
 
-                print(f"src={src_zone}  dst={dst_zone}  cost_to_dst={cost_to_dst}")
+        for drone_id in range(1, self._nb_drones +1):
+            drone = Drone(
+                drone_id=drone_id,
+                current_vertex=start
+                )
+            drones.append(drone)
 
-                if cost_to_dst == 2:
-                    link = self._links[(src_zone, dst_zone)]
+        return drones
+
+    def _move_drone(self, drone: Drone) -> str | None:
+        src = drone.current_vertex
+        dst = drone.path[drone.path_index + 1]
+
+        if not dst.is_end:
+            if dst.current_drones >= dst.max_drones:
+                return None #drone couldnt move and must remain where it is
+        src.current_drones -= 1
+        dst.current_drones += 1
+
+        drone.current_vertex = dst
+        drone.path_index += 1
+
+        return f"D{drone.drone_id}-{dst.name}"
+
+    def _simulate(self) -> dict[int, list[str]]:
+        turns: dict[int, list[str]] = {}        # turn number: list of moves that happen that turn
+        current_turn = 0
+        drones = self._drones
+
+        while not all(
+                drone.current_vertex.is_end for drone in drones
+            ):
+            current_turn += 1
+            movements: list[str] = []
+            print(f"CURRENT TURN = {current_turn}")
+
+            drones_by_path_index = sorted(drones, key=lambda d: d.path_index, reverse=True)
+            for drone in drones_by_path_index:
+                if drone.current_vertex.is_end:
+                    continue
+
+                movement = self._move_drone(drone)
+                print(f"D{drone.drone_id} = {movement}")
+                if movement is not None:
+                    movements.append(movement)
+            print(f"\nmovements = {movements}")
+            if not movements:
+                raise RuntimeError("No drones can move")
+            turns[current_turn] = movements
+            print(f"turns = {turns}")
+            print(f"zone states = ")
+            for vertex in self._vertices:
+                print(f"        {vertex}: {self._vertices[vertex].current_drones}")
+            print()
+        return turns
+
+
+    def path_to_turns(self, path: list[str]) -> dict[int, list[str]]:
+        turns: dict[int, list[str]] = {}        # turn number: list of moves that happen that turn
+        path_vertices: list[Vertex] = [
+            self._vertices[name] for name in path
+            ]        # list of vertices that belong to the path
+
+        for drone_id in range(1, self._nb_drones + 1):
+            current_turn: int = drone_id - 1
+
+            for src, dst in zip(path_vertices, path_vertices[1:]):
+
+                if dst.is_restricted:
+                    link = self._links[(src.name, dst.name)]
                     current_turn += 1
-                    print(f"current_turn = {current_turn}")
-                    if current_turn not in turns:
-                        turns[current_turn] = []
-                    movement = f"D{id}-{link.name}"
-                    turns[current_turn].append(movement)
-                    print(turns)
+                    move = f"D{drone_id}-{link.name}"
+                    turns.setdefault(current_turn,[]).append(move)
 
                 current_turn += 1
-                print(f"current_turn = {current_turn}")
-                if current_turn not in turns:
-                    turns[current_turn] = []
-                movement = f"D{id}-{dst_zone}"
-                turns[current_turn].append(movement)
-                print(turns)
-                print()
+                move = f"D{drone_id}-{dst.name}"
+                turns.setdefault(current_turn,[]).append(move)
 
         return turns
 
-    def print_turns(self, turns: Turns) -> None:
-        for turn in turns:
+    def print_turns(self, turns: dict[int, list[str]]) -> None:
+        for turn in sorted(turns):
             print(f"turn={turn}  ",end="")
             print(f"{turns[turn]}")
 
     def run(self) -> None:
         path = self.dijkstra()
-        turns = self.path_to_turns(path)
-        self.print_turns(turns)
+        path_vertices: list[Vertex] = [
+            self._vertices[name] for name in path
+            ]        # list of vertices that belong to the path
+        print(path)
+        for drone in self._drones:
+            drone.path = path_vertices.copy()
+        print(self._drones)
+        print(self._simulate())
 
 
 
