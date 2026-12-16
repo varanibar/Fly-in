@@ -41,11 +41,11 @@ class Vertex:
         self.turn_cost = MovementCosts[self.zone_type.name].value
 
 
-
 @dataclass(order=True) #heapq needs to be able to compare the objects in the queue. Ordering needs to be implemented
 class QueueItem:
     cost: float
     vertex: Vertex = field(compare=False) #only compares the cost not the vertex objects
+
 
 @dataclass
 class Link:
@@ -57,6 +57,7 @@ class Link:
     def __post_init__(self) -> None:
         self.name = self.connection.name
         self.max_link_capacity = self.connection.max_link_capacity
+
 
 @dataclass
 class Drone:
@@ -83,8 +84,21 @@ class Drone:
 @dataclass
 class Turn:
     turn_id: int
-    links_to_be_used: dict[str, list[int]] = field(init=False,default_factory=dict)
-    movements: list[str] = field(default_factory=list)
+
+    link_reservations: dict[str, list[int]] = field(
+        init=False,
+        default_factory=dict
+        )
+
+    vertex_reservations: dict[str, list[int]] = field(
+        init=False,
+        default_factory=dict
+        )
+
+    movements: list[str] = field(
+        init=False,
+        default_factory=list
+        )
 
 
 class Graph:
@@ -176,44 +190,30 @@ class Graph:
         best_costs[start.name] = 0
         idx = 0
         while queue:
-            # print(f"\nITERATION = {idx}")
             idx += 1
-            # print(f"QUEUE[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
             item: QueueItem = heapq.heappop(queue)
             current = item.vertex
-            # print(f"POPPED = {current.name}")
 
             best_cost = best_costs[current.name]
-            # print(f"best_cost = {best_cost}     vs      item.cost={item.cost}       -> {best_cost < item.cost}")
             if best_cost < item.cost:
                 continue
 
             if current.is_end:
                 break
 
-            # print(f"QUEUE BEFORE NEIGHBORS[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
-            # print(f"    NEIGHBORS(len={len(current.neighbors)}) = {[nbr.name for nbr in current.neighbors]}")
             for neighbor in current.neighbors:
-                # print(f"        NEIGHBOR={neighbor.name} ----- is_blocked:{neighbor.is_blocked}")
                 if neighbor.is_blocked:
                     continue
+
                 nbr_new_cost = item.cost + neighbor.turn_cost
                 nbr_best_cost = best_costs[neighbor.name]
-                # print(f"        nbr_new_cost={nbr_new_cost}     vs      nbr_best_cost={nbr_best_cost}       ->{nbr_new_cost < nbr_best_cost}")
                 if nbr_new_cost < nbr_best_cost:
                     best_costs[neighbor.name] =  nbr_new_cost
                     came_from[neighbor.name] = current.name
 
                     new_item = QueueItem(nbr_new_cost, neighbor)
                     heapq.heappush(queue, new_item)
-                    # print(f"        >>>>NEW ITEM = ({new_item.cost}, {new_item.vertex.name})")
 
-                    # print(f"        >>>>QUEUE = {[(i.cost , i.vertex.name) for i in queue]}")
-
-            # print(f"QUEUE AFTER NEIGHBORS[{len(queue)}] = {[(item.cost ,item.vertex.name) for item in queue]}")
-
-        # print("\nBEST COSTS =")
-        # print(best_costs)
         if best_costs[end.name] == float("inf"):
             raise ValueError("No path from start to end")
 
@@ -246,16 +246,11 @@ class Graph:
         print(f"DRONE {drone.drone_id}")
         src = drone.current_vertex
         dst = drone.path[drone.path_index + 1]
-
         link = self._links[(src.name, dst.name)]
-        links_to_be_used = turn.links_to_be_used
-        used_link_capacity = len(links_to_be_used.setdefault(link.name,[]))
-        if used_link_capacity >= link.max_link_capacity:
-            return  #drone couldnt move: link fully occupied in this turn
 
-        links_to_be_used[link.name].append(drone.drone_id)
-        #regarless if it stays or goes, the link capacity must be respected
-        print(links_to_be_used)
+        reserved_link_capacity = len(turn.link_reservations.setdefault(link.name,[]))
+        if reserved_link_capacity >= link.max_link_capacity:
+            return  #drone couldnt move: link fully occupied in this turn
 
         if dst.is_restricted: # if drone stays in the connection
             movement = f"D{drone.drone_id}-{link.name}"
@@ -268,7 +263,6 @@ class Graph:
                 if dst.current_drones >= dst.max_drones:
                     return #drone couldnt move: zone fully occupied
 
-
             movement = f"D{drone.drone_id}-{dst.name}"
 
             src.current_drones -= 1
@@ -276,13 +270,12 @@ class Graph:
             drone.current_vertex = dst
             drone.path_index += 1
 
+        reserved_vertex_capacity = len(turn.vertex_reservations.setdefault(dst.name,[]))
+        print(reserved_vertex_capacity)
+        print(turn.vertex_reservations)
+        turn.link_reservations[link.name].append(drone.drone_id)
+        turn.vertex_reservations[dst.name].append(drone.drone_id)
         turn.movements.append(movement)
-
-
-    # def _check_link_occupancy(self):
-    #     src = drone.current_vertex
-    #     dst = drone.path[drone.path_index + 1]
-    #     link = self._links[(src.name, dst.name)]
 
     def _complete_transit(self, drone: Drone, turn: Turn) -> None:
         print(f"DRONE {drone.drone_id}")
@@ -292,7 +285,7 @@ class Graph:
         if not dst.is_end:
             if dst.current_drones >= dst.max_drones:
                 raise RuntimeError("DRONE CANT STAY IN CONNECTION AGAIN")
-            print(turn.links_to_be_used)
+            print(turn.link_reservations)
 
         movement = f"D{drone.drone_id}-{dst.name}"
 
@@ -344,34 +337,11 @@ class Graph:
             print()
         return simulation
 
-
-    def path_to_turns(self, path: list[str]) -> dict[int, list[str]]:
-        turns: dict[int, list[str]] = {}        # turn number: list of moves that happen that turn
-        path_vertices: list[Vertex] = [
-            self._vertices[name] for name in path
-            ]        # list of vertices that belong to the path
-
-        for drone_id in range(1, self._nb_drones + 1):
-            current_turn: int = drone_id - 1
-
-            for src, dst in zip(path_vertices, path_vertices[1:]):
-
-                if dst.is_restricted:
-                    link = self._links[(src.name, dst.name)]
-                    current_turn += 1
-                    move = f"D{drone_id}-{link.name}"
-                    turns.setdefault(current_turn,[]).append(move)
-
-                current_turn += 1
-                move = f"D{drone_id}-{dst.name}"
-                turns.setdefault(current_turn,[]).append(move)
-
-        return turns
-
-    def print_turns(self, turns: dict[int, list[str]]) -> None:
-        for turn in sorted(turns):
-            print(f"turn={turn}  ",end="")
-            print(f"{turns[turn]}")
+    def print_turns(self, simulation: dict[int, Turn]) -> None:
+        for _, turn in simulation.items():
+            line = " ".join(movement for movement in turn.movements)
+            if line:
+                print(f"{line}")
 
     def run(self) -> None:
         path = self.dijkstra()
@@ -382,7 +352,12 @@ class Graph:
         for drone in self._drones:
             drone.path = path_vertices.copy()
         print()
-        print(self._simulate())
+        simulation = self._simulate()
+        print(simulation)
+        print("-"*40)
+        self.print_turns(simulation)
+
+
 
 
 
