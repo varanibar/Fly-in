@@ -100,6 +100,40 @@ class Turn:
         default_factory=list
         )
 
+    def __repr__(self) -> str:
+        return (
+            f"Turn("
+            f"turn_id={self.turn_id}, "
+            f"link_reservations={self.link_reservations}, "
+            f"vertex_reservations={self.vertex_reservations} "
+            f"movements={self.movements}"
+            f")"
+        )
+
+    def __str__(self) -> str:
+        link_reservations= "".join([
+            f"    {link!r}={drones}\n"
+            for link, drones in self.link_reservations.items()]
+            )
+
+        vertex_reservations = "".join([
+            f"    {vertex!r}={drones}\n"
+            for vertex, drones in self.vertex_reservations.items()
+        ])
+
+        movements = "".join(
+            [
+            f"    movements={movement!r}\n"
+            for movement in self.movements
+            ]
+        )
+        return (
+            f"-------->TURN {self.turn_id}<--------\n"
+            f"link_reservations:\n{link_reservations}\n"
+            f"vertex_reservations:\n{vertex_reservations}\n"
+            f"movements:\n{movements}\n"
+        )
+
 
 class Graph:
     def __init__(self, map_data: Map) -> None:
@@ -243,7 +277,7 @@ class Graph:
         return drones
 
     def _move_drone(self, drone: Drone, turn: Turn) -> None:
-        print(f"DRONE {drone.drone_id}")
+        print(f"-----\nDRONE {drone.drone_id}")
         src = drone.current_vertex
         dst = drone.path[drone.path_index + 1]
         link = self._links[(src.name, dst.name)]
@@ -252,7 +286,10 @@ class Graph:
         if reserved_link_capacity >= link.max_link_capacity:
             return  #drone couldnt move: link fully occupied in this turn
 
+        reserved_vertex_capacity = len(turn.vertex_reservations.setdefault(dst.name,[]))
         if dst.is_restricted: # if drone stays in the connection
+            if reserved_vertex_capacity >= dst.max_drones:
+                return #the zone will be full and drone wont complete its movement if zone is already reserved
             movement = f"D{drone.drone_id}-{link.name}"
             src.current_drones -= 1 # frees espace in src
             link.current_drones += 1 # takes up espace in the link
@@ -270,22 +307,19 @@ class Graph:
             drone.current_vertex = dst
             drone.path_index += 1
 
-        reserved_vertex_capacity = len(turn.vertex_reservations.setdefault(dst.name,[]))
-        print(reserved_vertex_capacity)
-        print(turn.vertex_reservations)
         turn.link_reservations[link.name].append(drone.drone_id)
         turn.vertex_reservations[dst.name].append(drone.drone_id)
         turn.movements.append(movement)
 
     def _complete_transit(self, drone: Drone, turn: Turn) -> None:
-        print(f"DRONE {drone.drone_id}")
+        print(f"----\nDRONE {drone.drone_id}")
         print(f"IN TRANSIT IN {drone.in_transit.name!r}")
+        print(f"reserved_vertices={turn.vertex_reservations}\n----")
         dst = drone.path[drone.path_index + 1]
 
         if not dst.is_end:
             if dst.current_drones >= dst.max_drones:
                 raise RuntimeError("DRONE CANT STAY IN CONNECTION AGAIN")
-            print(turn.link_reservations)
 
         movement = f"D{drone.drone_id}-{dst.name}"
 
@@ -303,10 +337,8 @@ class Graph:
         simulation: dict[int, Turn] = {current_turn: Turn(turn_id=current_turn)}
         print(simulation)
 
-        drones = self._drones
-
         while not all(
-                drone.current_vertex.is_end for drone in drones
+                drone.current_vertex.is_end for drone in self._drones
             ):
             current_turn += 1
             if not current_turn in simulation:
@@ -314,8 +346,7 @@ class Graph:
 
             print(f"CURRENT TURN = {current_turn}")
             print(f">>INITIAL STATE = {simulation[current_turn]}")
-            drones_by_path_index = sorted(drones, key=lambda d: d.path_index, reverse=True)
-            for drone in drones_by_path_index:
+            for drone in self._drones:
                 if drone.current_vertex.is_end:
                     continue
                 if drone.in_transit:
@@ -343,6 +374,10 @@ class Graph:
             if line:
                 print(f"{line}")
 
+    def print_simulation(self, simulation: dict[int, Turn]) -> None:
+        for _, turn in simulation.items():
+            print(turn)
+
     def run(self) -> None:
         path = self.dijkstra()
         path_vertices: list[Vertex] = [
@@ -353,7 +388,8 @@ class Graph:
             drone.path = path_vertices.copy()
         print()
         simulation = self._simulate()
-        print(simulation)
+        print("-"*40)
+        self.print_simulation(simulation)
         print("-"*40)
         self.print_turns(simulation)
 
