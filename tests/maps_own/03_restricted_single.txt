@@ -1,0 +1,9 @@
+# 03 restricted single
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: restricted 1 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 2 0 [color=red]
+
+connection: start-restricted [max_link_capacity=4]
+connection: restricted-goal [max_link_capacity=4]

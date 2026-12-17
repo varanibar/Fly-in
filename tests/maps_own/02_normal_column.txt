@@ -1,0 +1,11 @@
+# 02 normal column
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: first 1 0 [zone=normal color=blue max_drones=1]
+hub: second 2 0 [zone=normal color=blue max_drones=1]
+end_hub: goal 3 0 [color=red]
+
+connection: start-first [max_link_capacity=1]
+connection: first-second [max_link_capacity=1]
+connection: second-goal [max_link_capacity=1]

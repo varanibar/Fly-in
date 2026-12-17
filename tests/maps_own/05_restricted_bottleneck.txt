@@ -1,0 +1,11 @@
+# 05 restricted bottleneck
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: wide 1 0 [zone=restricted color=orange max_drones=2]
+hub: narrow 2 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 3 0 [color=red]
+
+connection: start-wide [max_link_capacity=4]
+connection: wide-narrow [max_link_capacity=4]
+connection: narrow-goal [max_link_capacity=4]

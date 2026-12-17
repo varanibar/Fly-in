@@ -1,0 +1,9 @@
+# 07 restricted link reuse
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: middle 1 0 [zone=restricted color=orange max_drones=2]
+end_hub: goal 2 0 [color=red]
+
+connection: start-middle [max_link_capacity=2]
+connection: middle-goal [max_link_capacity=2]
