@@ -59,7 +59,6 @@ class Drone:
     current_vertex: Vertex
 
     path: list[tuple[int, str]] = field(default_factory=list)
-    path_index: int = field(init=False, default=0)
 
     in_transit: Link | None = field(init=False, default=None)
 
@@ -68,8 +67,7 @@ class Drone:
             f"Drone("
             f"drone_id={self.drone_id}, "
             f"current_vertex={self.current_vertex.name!r}, "
-            f"path={[vertex.name for vertex in self.path]}, "
-            f"path_index={self.path_index} "
+            f"path={self.path}, "
             f"in_transit={self.in_transit}"
             f")"
         )
