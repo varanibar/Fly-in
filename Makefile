@@ -10,7 +10,7 @@ RESET = \033[0m # resets all terminal colors and text styles back to their defau
 
 #------------TOOLS
 MAIN = main.py
-MAP = tests/maps/easy/01_linear_path.txt
+MAP ?= tests/maps/easy/01_linear_path.txt
 
 
 #------------FLAGS
@@ -30,7 +30,11 @@ install:
 
 run:
 	@echo "Running $(BOLD)'$(MAIN)'$(RESET)with $(BOLD)$(CYAN)$(MAP)$(RESET)"
-	@$(PY) $(MAIN) $(MAP)
+	$(PY) $(MAIN) $(MAP)
+
+details:
+	@echo "Running $(BOLD)'$(MAIN)'$(RESET)with $(BOLD)$(CYAN)$(MAP)$(RESET)"
+	$(PY) $(DETAILS) $(MAIN) $(MAP)
 
 
 debug:

@@ -4,7 +4,7 @@ import sys
 #Project modules
 try:
     from src import Parser, FlyInErrors
-    from src.graph import Graph
+    from src.graph import Simulation
 except ModuleNotFoundError as e:
     print(f"Error: missing dependency '{e.name}'. "
           f"Install it with: pip install {e.name}", file=sys.stderr)
@@ -22,9 +22,10 @@ BOLD = "\033[1m"
 RESET = "\033[0m"
 
 def main() -> None:
+    print(sys.argv)
     if len(sys.argv) != 2:
-        print("Usage: <program_name> <file>")
-        sys.exit()
+        print(f"{BOLD}   Usage:{RESET} python3 <program_name> <file>")
+
     path = Path(sys.argv[1])
     try:
         print(f"{BOLD}   Reading file...{RESET}", end="")
@@ -32,12 +33,12 @@ def main() -> None:
         print(f"{GREEN}{BOLD}  >> Reading successful!{RESET}")
         print(f"{BOLD}   Parsing data...{RESET}", end="")
 
-        map = parser.get_data()
+        map_data = parser.get_data()
         print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
-        print(map)
+        print(map_data)
 
-        graph = Graph(map)
-        graph.run()
+        simulation = Simulation(map_data)
+        simulation.run()
 
 
     except FlyInErrors as errors:
@@ -46,8 +47,8 @@ def main() -> None:
             print((err))
 
 
-    # except Exception as err:
-    #     print(f"{RED}{BOLD}  xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    except Exception as err:
+        print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 

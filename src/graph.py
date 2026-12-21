@@ -127,18 +127,20 @@ class Turn:
         )
 
 
+
 class Graph:
     def __init__(self, map_data: Map) -> None:
-        self._nb_drones = map_data.nb_drones
         self._start_zone = map_data.start_zone
         self._end_zone = map_data.end_zone
         self._zones = map_data.zones
         self._connections = map_data.connections
 
-        self._vertices = self._create_vertices()
+
+        self.vertices = self._create_vertices()
         self._connect_vertices()
-        self._links = self._build_links()
-        self._drones = self._create_drones()
+        self.links = self._build_links()
+        self.start = self.vertices[self._start_zone.name]
+        self.end = self.vertices[self._end_zone.name]
 
     def _create_vertices(self) -> dict[str, Vertex]:
         # central dictionary where we can retrieve
@@ -181,8 +183,8 @@ class Graph:
 
     def _connect_vertices(self) -> None:
         for connection in self._connections:
-            vertex_a = self._vertices[connection.start]
-            vertex_b = self._vertices[connection.end]
+            vertex_a = self.vertices[connection.start]
+            vertex_b = self.vertices[connection.end]
 
             vertex_a.neighbors.append(vertex_b)
             vertex_b.neighbors.append(vertex_a)
@@ -199,19 +201,29 @@ class Graph:
 
         return links
 
+
+class Simulation:
+    def __init__(self, map_data: Map) -> None:
+        self.graph = Graph(map_data)
+        self._nb_drones = map_data.nb_drones
+        self._drones = self._create_drones()
+
     def _create_drones(self) -> list[Drone]:
-        start: Vertex = self._vertices[self._start_zone.name]
-        end: Vertex = self._vertices[self._end_zone.name]
+        start = self.graph.start
+        end = self.graph.end
+
         start.occupancy = self._nb_drones
         end.max_drones = self._nb_drones
 
         drones: list[Drone] = []
 
         for drone_id in range(1, self._nb_drones +1):
+
             drone = Drone(
                 drone_id=drone_id,
                 current_vertex=start
                 )
+
             drones.append(drone)
 
         return drones
@@ -236,13 +248,16 @@ class Graph:
             self,
             turns: dict[int, Turn]
             )-> list[tuple[int, str]]:
-        start: Vertex = self._vertices[self._start_zone.name]
+        start = self.graph.start
+        vertices = self.graph.vertices
+        links = self.graph.links
 
         # Queue items: (arrival_turn, priority, vertex_name)
         # Priority zones are preferred when arrival turns are equal.
         queue: list[tuple[int, int, str]] = [
             (0, 1, start.name)
         ]
+
         # States: (arrival_turn, vertex_name)
         #
         # Maps each discovered state to its predecessor.
@@ -253,12 +268,12 @@ class Graph:
 
         # Prevent infinite exploration caused by waiting
         # or moving repeatedly between the same vertices.
-        max_turn = max(turns, default=0) + 2 * len(self._vertices)
+        max_turn = max(turns, default=0) + 2 * len(vertices)
 
         while queue:
             # Explore the earliest reachable state.
             turn_id, _, name = heapq.heappop(queue)
-            src = self._vertices[name]
+            src = vertices[name]
 
             # Stop searching once the end zone is reached.
             if src.is_end:
@@ -283,10 +298,9 @@ class Graph:
                 if arrival_turn > max_turn or state in previous:
                     continue
 
-
                 # Check connection capacity on the turn
                 # when the drone starts its movement.
-                link = self._links[(src.name, dst.name)]
+                link = links[(src.name, dst.name)]
 
                 movement_turn = turn_id + 1
 
@@ -354,9 +368,12 @@ class Graph:
 
         raise ValueError("No path from start to end")
 
+    def _plan_paths(
+            self
+            ) -> dict[int, Turn]:
 
-    def _plan_paths(self) -> dict[int, Turn]:
         turns: dict[int, Turn] = {}
+        links = self.graph.links
 
         for drone in self._drones:
             drone.path = self.path_finding(turns)
@@ -372,7 +389,7 @@ class Graph:
                 # Waiting does not require a connection.
                 if src_name != dst_name:
 
-                    link = self._links[(src_name, dst_name)]
+                    link = links[(src_name, dst_name)]
 
                     movement_turn = departure_turn + 1
 
@@ -410,13 +427,20 @@ class Graph:
 
         return turns
 
-    def print_movements(self, turns: dict[int, Turn]) -> None:
+    def print_movements(
+            self,
+            turns: dict[int, Turn]
+            ) -> None:
+
         for turn_id in sorted(turns):
             movements = turns[turn_id].movements
             line = " ".join(movements)
             print(line)
 
-    def run(self) -> None:
+    def run_details(
+            self
+            ) -> None:
+
         turns = self._plan_paths()
 
         print("PLANNED PATHS")
@@ -433,4 +457,21 @@ class Graph:
         print(f"Total turns: {max(turns, default=0)}")
 
 
+    def run(
+            self
+            ) -> None:
 
+        turns = self._plan_paths()
+
+        print("PLANNED PATHS")
+        for drone in self._drones:
+            print(f"D{drone.drone_id}: {drone.path}")
+
+        print("\nRESERVATIONS")
+        for turn_id in sorted(turns):
+            print(turns[turn_id])
+
+        print("\nMOVEMENTS")
+        self.print_movements(turns)
+
+        print(f"Total turns: {max(turns, default=0)}")
