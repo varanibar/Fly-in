@@ -20,25 +20,46 @@ BLUE = "\033[94m"
 CYAN = "\033[96m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
+flags = ["--details"]
 
 def main() -> None:
-    print(sys.argv)
-    if len(sys.argv) != 2:
+    # print(sys.argv)
+    if len(sys.argv) == 2:
+        flag = None
+        path = Path(sys.argv[1])
+    elif len(sys.argv) == 3:
+        if sys.argv[1] not in flags:
+            print(f"{BOLD}   Usage:{RESET} python3 <program_name> <file>")
+            print(f"{BOLD}   Usage:{RESET} python3 <program_name> --details <file>")
+            sys.exit(1)
+        else:
+            flag = sys.argv[1]
+            path = Path(sys.argv[2])
+    else:
         print(f"{BOLD}   Usage:{RESET} python3 <program_name> <file>")
+        print(f"{BOLD}   Usage:{RESET} python3 <program_name> --details <file>")
+        sys.exit(1)
 
-    path = Path(sys.argv[1])
+
     try:
-        print(f"{BOLD}   Reading file...{RESET}", end="")
-        parser = Parser(path)
-        print(f"{GREEN}{BOLD}  >> Reading successful!{RESET}")
-        print(f"{BOLD}   Parsing data...{RESET}", end="")
+        if flag:
+            print(f"{BOLD}   Reading file...{RESET}", end="")
+            parser = Parser(path)
+            print(f"{GREEN}{BOLD}  >> Reading successful!{RESET}")
+            print(f"{BOLD}   Parsing data...{RESET}", end="")
 
-        map_data = parser.get_data()
-        print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
-        print(map_data)
+            map_data = parser.get_data()
+            print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
+            print(map_data)
 
-        simulation = Simulation(map_data)
-        simulation.run()
+            simulation = Simulation(map_data)
+            simulation.run_details()
+        else:
+            parser = Parser(path)
+            map_data = parser.get_data()
+            simulation = Simulation(map_data)
+            simulation.run()
+
 
 
     except FlyInErrors as errors:

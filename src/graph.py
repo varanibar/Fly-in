@@ -104,18 +104,18 @@ class Turn:
 
     def __str__(self) -> str:
         link_reservations= "".join([
-            f"    {link!r}={drones}\n"
+            f"    {link!r}: {drones}\n"
             for link, drones in self.link_reservations.items()]
             )
 
         vertex_reservations = "".join([
-            f"    {vertex!r}={drones}\n"
+            f"    {vertex!r}: {drones}\n"
             for vertex, drones in self.vertex_reservations.items()
         ])
 
         movements = "".join(
             [
-            f"    movements={movement!r}\n"
+            f"    {movement!r}\n"
             for movement in self.movements
             ]
         )
@@ -410,13 +410,16 @@ class Simulation:
 
                 # Reserve the destination vertex on arrival.
                 # When waiting, this is the current vertex.
-                turn = turns.setdefault(
-                    arrival_turn, Turn(arrival_turn)
-                )
+                if dst_name is not self.graph.start.name and \
+                    dst_name is not self.graph.end.name:
 
-                turn.vertex_reservations.setdefault(
-                    dst_name, []
-                ).append(drone.drone_id)
+                    turn = turns.setdefault(
+                        arrival_turn, Turn(arrival_turn)
+                    )
+
+                    turn.vertex_reservations.setdefault(
+                        dst_name, []
+                    ).append(drone.drone_id)
 
                 # Record arrival at the destination.
                 # Waiting does not generate a movement string.
@@ -463,15 +466,4 @@ class Simulation:
 
         turns = self._plan_paths()
 
-        print("PLANNED PATHS")
-        for drone in self._drones:
-            print(f"D{drone.drone_id}: {drone.path}")
-
-        print("\nRESERVATIONS")
-        for turn_id in sorted(turns):
-            print(turns[turn_id])
-
-        print("\nMOVEMENTS")
         self.print_movements(turns)
-
-        print(f"Total turns: {max(turns, default=0)}")

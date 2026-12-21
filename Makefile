@@ -21,7 +21,7 @@ FLAGS= --warn-return-any \
 	--disallow-untyped-defs \
 	--check-untyped-defs
 
-
+DETAILS = --details
 # ------------COMMANDS
 
 install:
@@ -34,7 +34,7 @@ run:
 
 details:
 	@echo "Running $(BOLD)'$(MAIN)'$(RESET)with $(BOLD)$(CYAN)$(MAP)$(RESET)"
-	$(PY) $(DETAILS) $(MAIN) $(MAP)
+	$(PY) $(MAIN) $(DETAILS) $(MAP)
 
 
 debug:
