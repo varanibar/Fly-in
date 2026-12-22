@@ -6,6 +6,8 @@ import heapq
 
 # Project modules
 from .models import Map, Zone, Connection, ZoneTypes
+from .colors import Colors
+
 
 class MovementCosts(IntEnum):
     NORMAL = 1
@@ -61,11 +63,17 @@ class Drone:
     path: list[tuple[int, str]] = field(default_factory=list)
 
     in_transit: Link | None = field(init=False, default=None)
+    name: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.name = f"D{self.drone_id}"
+
 
     def __repr__(self) -> str:
         return (
             f"Drone("
             f"drone_id={self.drone_id}, "
+            f"name={self.name}, "
             f"current_vertex={self.current_vertex.name!r}, "
             f"path={self.path}, "
             f"in_transit={self.in_transit}"
@@ -77,20 +85,20 @@ class Drone:
 class Turn:
     turn_id: int
 
-    link_reservations: dict[str, list[int]] = field(
+    link_reservations: dict[str, list[str]] = field(
         init=False,
         default_factory=dict
-        )
+    )
 
-    vertex_reservations: dict[str, list[int]] = field(
+    vertex_reservations: dict[str, list[str]] = field(
         init=False,
         default_factory=dict
-        )
+    )
 
     movements: list[str] = field(
         init=False,
         default_factory=list
-        )
+    )
 
     def __repr__(self) -> str:
         return (
@@ -115,12 +123,15 @@ class Turn:
 
         movements = "".join(
             [
-            f"    {movement!r}\n"
+            f"    {movement}\n"
             for movement in self.movements
             ]
         )
+        text = f"------>TURN {self.turn_id}<------"
+        text = Colors.colorize(text, "cyan", "bold")
+        text = Colors.colorize(text, "dim")
         return (
-            f"-------->TURN {self.turn_id}<--------\n"
+            f"{text}\n"
             f"link_reservations:\n{link_reservations}\n"
             f"vertex_reservations:\n{vertex_reservations}\n"
             f"movements:\n{movements}\n"
@@ -207,6 +218,7 @@ class Simulation:
         self.graph = Graph(map_data)
         self._nb_drones = map_data.nb_drones
         self._drones = self._create_drones()
+        self.turns: dict[int, Turn] = {}
 
     def _create_drones(self) -> list[Drone]:
         start = self.graph.start
@@ -244,7 +256,7 @@ class Simulation:
         # Reverse the path to obtain chronological order.
         return path[::-1]
 
-    def path_finding(
+    def _path_finding_algorithm(
             self,
             turns: dict[int, Turn]
             )-> list[tuple[int, str]]:
@@ -368,7 +380,7 @@ class Simulation:
 
         raise ValueError("No path from start to end")
 
-    def _plan_paths(
+    def _plan_simulation(
             self
             ) -> dict[int, Turn]:
 
@@ -376,7 +388,7 @@ class Simulation:
         links = self.graph.links
 
         for drone in self._drones:
-            drone.path = self.path_finding(turns)
+            drone.path = self._path_finding_algorithm(turns)
 
             # Reserve each step of the selected path.
             for src, dst in zip(drone.path, drone.path[1:]):
@@ -399,14 +411,7 @@ class Simulation:
 
                     turn.link_reservations.setdefault(
                         link.name, []
-                    ).append(drone.drone_id)
-
-                    # Restricted movement: the drone enters
-                    # the connection before reaching the vertex.
-                    if movement_turn < arrival_turn:
-                        turn.movements.append(
-                            f"D{drone.drone_id}-{link.name}"
-                        )
+                    ).append(drone.name)
 
                 # Reserve the destination vertex on arrival.
                 # When waiting, this is the current vertex.
@@ -419,18 +424,46 @@ class Simulation:
 
                     turn.vertex_reservations.setdefault(
                         dst_name, []
-                    ).append(drone.drone_id)
-
-                # Record arrival at the destination.
-                # Waiting does not generate a movement string.
-                if src_name != dst_name:
-                    turn.movements.append(
-                        f"D{drone.drone_id}-{dst_name}"
-                    )
+                    ).append(drone.name)
 
         return turns
 
-    def print_movements(
+    def _create_output(
+            self,
+            turns: dict[int, Turn]
+            ) -> None:
+
+        for drone in self._drones:
+            path = drone.path
+
+            for src, dst in zip(path, path[1:]):
+                departure_turn, src_name = src
+                arrival_turn, dst_name = dst
+
+                # Waiting does not create a movement
+                if src_name == dst_name:
+                    continue
+
+                movement_turn = departure_turn + 1
+
+                src_color = self.graph.vertices[src_name].color
+                dst_color = self.graph.vertices[dst_name].color
+
+                colored_src = Colors.colorize(src_name, src_color)
+                colored_dst = Colors.colorize(dst_name, dst_color)
+
+                if movement_turn < arrival_turn:
+                    # Restricted movement
+                    line = f"{drone.name}-{colored_src}-{colored_dst}"
+
+                else:
+                    # Regular movement
+                    line = f"{drone.name}-{colored_dst}"
+
+                # Record movement
+                turns[movement_turn].movements.append(line)
+
+    def _print_movements(
             self,
             turns: dict[int, Turn]
             ) -> None:
@@ -444,26 +477,51 @@ class Simulation:
             self
             ) -> None:
 
-        turns = self._plan_paths()
+        turns = self._plan_simulation()
+        self._create_output(turns)
 
-        print("PLANNED PATHS")
+        text = "PLANNED PATHS"
+        text = Colors.colorize(text, "cyan", "bold")
+        print(
+            f"\n{text}\n"
+            f"{'─' * 40}"
+            )
         for drone in self._drones:
-            print(f"D{drone.drone_id}: {drone.path}")
+            print(f"{drone.name}: {drone.path}")
 
-        print("\nRESERVATIONS")
+
+        text = "DETAILED INFORMATION PER TURN"
+        text = Colors.colorize(text, "cyan", "bold")
+        print(
+            f"\n{text}\n"
+            f"{'─' * 40}"
+            )
+
         for turn_id in sorted(turns):
             print(turns[turn_id])
 
-        print("\nMOVEMENTS")
-        self.print_movements(turns)
+        text = "MOVEMENTS"
+        text = Colors.colorize(text, "cyan", "bold")
+        print(
+            f"\n{text}\n"
+            f"{'─' * 40}"
+            )
 
-        print(f"Total turns: {max(turns, default=0)}")
+        self._print_movements(turns)
+        print(f"{'─' * 40}")
+        print(
+            Colors.colorize(
+            f"Total turns: {max(turns, default=0)}",
+            "bold"
+            )
+        )
 
 
     def run(
             self
             ) -> None:
 
-        turns = self._plan_paths()
+        turns = self._plan_simulation()
+        self._create_output(turns)
 
-        self.print_movements(turns)
+        self._print_movements(turns)

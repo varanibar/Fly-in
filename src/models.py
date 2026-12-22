@@ -10,12 +10,8 @@ from pydantic import (
 from dataclasses import dataclass
 from pydantic_core import PydanticCustomError
 
-GREEN = "\033[92m"
-RED = "\033[91m"
-BLUE = "\033[94m"
-CYAN = "\033[96m"
-BOLD = "\033[1m"
-RESET = "\033[0m"
+# Project modules
+from .colors import Colors
 
 
 class ZoneTypes(StrEnum):
@@ -27,7 +23,7 @@ class ZoneTypes(StrEnum):
 
 class ZoneMetadata(BaseModel):
     zone: ZoneTypes = Field(default=ZoneTypes.NORMAL)
-    color: str | None = Field(default=None, pattern=r"^[a-zA-Z]+$")
+    color: str = Field(default="none", pattern=r"^[a-zA-Z]+$")
     max_drones: int = Field(default=1, gt=0)
 
     model_config = {"extra": "forbid"}  # reject unknown metadata properties
@@ -202,16 +198,24 @@ class Map:
             f"    - {connection.name}   max_link_capacity={connection.max_link_capacity}"
             for connection in self.connections
         )
-
+        header = Colors.colorize("MAP OVERVIEW", "cyan", "bold")
+        header_zones = Colors.colorize(
+                f"Zones ({len(self.zones)})",
+                "bold"
+            )
+        header_connections = Colors.colorize(
+                f"Connections ({len(self.connections)})",
+                "bold"
+            )
         return (
-            f"\n{BOLD}{CYAN}MAP OVERVIEW{RESET}\n"
+            f"\n{header}\n"
             f"{'─' * 40}\n"
             f"Number of drones: {self.nb_drones}\n"
-            f"Start zone: {self.start_zone.name}  max_drones={self.start_zone.max_drones}\n"
-            f"End zone:   {self.end_zone.name}  max_drones={self.end_zone.max_drones}\n"
-            f"\n{BOLD}Zones ({len(self.zones)}){RESET}\n"
+            f"Start zone:  {self.start_zone.name!r}  max_drones={self.start_zone.max_drones}\n"
+            f"End zone:  {self.end_zone.name!r}  max_drones={self.end_zone.max_drones}\n"
+            f"\n{header_zones}\n"
             f"{zones}\n"
-            f"\n{BOLD}Connections ({len(self.connections)}){RESET}\n"
+            f"\n{header_connections}\n"
             f"{connections}\n"
-            f"{'─' * 40}"
+            f"{'─' * 40}\n"
         )
