@@ -29,12 +29,11 @@ install:
 
 
 run:
-	@echo "Running: $(BOLD)$(MAIN)$(RESET)$(BOLD)$(CYAN)$(MAP)$(RESET)"
-	@$(PY) $(MAIN) $(MAP)
+	$(PY) $(MAIN) $(MAP)
 
 
 run-details:
-	@echo "Running: $(BOLD)$(MAIN) $(DETAILS)$(RESET)$(BOLD)$(CYAN)$(MAP)$(RESET)\n"
+	@echo "Running: $(BOLD)$(PY) $(MAIN) $(DETAILS)$(RESET)$(BOLD)$(CYAN)$(MAP)$(RESET)\n"
 	@$(PY) $(MAIN) $(DETAILS) $(MAP)
 
 

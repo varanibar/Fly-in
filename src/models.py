@@ -9,6 +9,7 @@ from pydantic import (
     )
 from dataclasses import dataclass
 from pydantic_core import PydanticCustomError
+import re
 
 # Project modules
 from .colors import Colors
@@ -21,38 +22,46 @@ class ZoneTypes(StrEnum):
     PRIORITY = "priority"
 
 
-class ZoneMetadata(BaseModel):
-    zone: ZoneTypes = Field(default=ZoneTypes.NORMAL)
-    color: str = Field(default="none", pattern=r"^[a-zA-Z]+$")
+class Zone(BaseModel):
+    name: str
+    x: int
+    y: int
+    zone_type: ZoneTypes = Field(default=ZoneTypes.NORMAL)
+    color: str = Field(default="none")
     max_drones: int = Field(default=1, gt=0)
 
-    model_config = {"extra": "forbid"}  # reject unknown metadata properties
+    model_config = {"extra": "forbid"}  # reject unknown attributes
 
     @model_validator(mode="before")
     @classmethod
-    def get_tags(cls, metadata: Any) -> Any:
-        #it can be a str or an empty dict (bc handle_missing_metadata())
-        if not isinstance(metadata, str):
-            return metadata  # an empty dict, gets filled with the default values
+    def parse_metadata(cls, data: dict[str, Any]) -> dict[str, Any]:
+        metadata = data.pop("metadata")
 
-        # if its a string, it gets parsed and if it succeeds it returns
-        # a dict containing the tags ready for pydantic validation
-        parts = metadata.split()
-        if metadata != " ".join(parts):
+        if metadata is None:
+            return data # metadata will be filled with default values
+
+        if not isinstance(metadata, str):
             raise PydanticCustomError(
-                "invalid_spacing",
-                "Metadata must have no leading, "
-                "trailing, or repeated spaces"
-                )
+                "invalid_metadata",
+                "Metadata must be a string"
+            )
+
+        if metadata.isspace():
+            raise PydanticCustomError(
+                "empty_string",
+                "Empty metadata"
+            )
+
+        parts = metadata.split()
 
         if len(parts) > 3:
             raise PydanticCustomError(
                 "too_many_parts",
-                "A max of 3 tags is allowed. "
-                "Make sure no extra espaces are found in between."
+                "A max of 3 tags is allowed"
                 )
 
-        tags = {}  # to keep track of the tags
+        tags = {}
+        valid_tags = ["zone", "color", "max_drones"]
 
         for tag in parts:
             key, separator, value = tag.partition("=")
@@ -65,40 +74,52 @@ class ZoneMetadata(BaseModel):
                 err_type = "duplicate_tag"
                 err_msg = f"Duplicate metadata tag: '{key}'"
 
+            elif key not in valid_tags:
+                err_type = "unknown_tag"
+                err_msg = f"Unknown metadata tag: '{key}'"
+
             else:
                 tags[key] = value
                 continue
 
             raise PydanticCustomError(err_type, err_msg)
 
-        return tags # dict containing the tags, ready for field validation
+        # Rename the metadata tag to match the class attribute
+        if "zone" in tags:
+            tags["zone_type"] = tags.pop("zone")
 
+        # Update data dictionary with the found tags
+        data.update(tags)
 
-class Zone(BaseModel):
-    name: str = Field(pattern=r"^[^-\s]+$")
-    x: int
-    y: int
-    metadata: ZoneMetadata
+        return data # data updated with the processed metadata
 
-    # If metadata=None, we need to have the default values
-    @field_validator("metadata", mode="before")
+    @field_validator("color", mode="after")
     @classmethod
-    def handle_missing_metadata(cls, metadata: str | None) ->  Any:
-        if metadata is None: #In case its None, we need the default values
-            return {}  # an empty dict, gets filled with the default values
-        return metadata
+    def validate_color(cls, color: str) -> str:
 
-    @property
-    def zone_type(self) -> ZoneTypes:
-        return self.metadata.zone
+        color_pattern = r"^[a-zA-Z]+$"
 
-    @property
-    def color(self) -> str | None:
-        return self.metadata.color
+        if not re.fullmatch(color_pattern, color):
+            raise PydanticCustomError(
+                "invalid_color",
+                "Color must be a single word string"
+            )
 
-    @property
-    def max_drones(self) -> int:
-        return self.metadata.max_drones
+        return color
+
+    @field_validator("name", mode="after")
+    @classmethod
+    def validate_name(cls, name: str) -> str:
+
+        name_pattern = r"^[^-\s]+$"
+
+        if not re.fullmatch(name_pattern, name):
+            raise PydanticCustomError(
+                "invalid_name",
+                "Zone names must not contain dashes nor spaces"
+            )
+
+        return name
 
 
 class Connection(BaseModel):
@@ -117,16 +138,15 @@ class Connection(BaseModel):
         parts = metadata.split()
         key, separator, value = metadata.partition("=")
 
-        if metadata != " ".join(parts):
-            err_type = "invalid_spacing"
+        if metadata.isspace():
+            err_type = "empty_string"
             err_msg = (
-                "Metadata must have no leading, "
-                "trailing, or repeated spaces"
+                "Empty metadata"
             )
 
         elif len(parts) > 1:
             err_type = "too_many_tags"
-            err_msg = "Only one tag allowed"
+            err_msg = "Too many parts"
 
 
         elif not separator or not key or not value:
@@ -158,7 +178,6 @@ class Connection(BaseModel):
     def name(self) -> str:
         return f"{self.start}-{self.end}"
 
-
 @dataclass
 class Map:
     nb_drones: int
@@ -189,33 +208,50 @@ class Map:
         )
 
     def __str__(self) -> str:
-        zones = "\n".join(
-            f"    - {zone.name} (x={zone.x}, y={zone.y})   max_drones={zone.max_drones}   type={zone.zone_type}"
-            for zone in self.zones
-        )
 
-        connections = "\n".join(
-            f"    - {connection.name}   max_link_capacity={connection.max_link_capacity}"
-            for connection in self.connections
-        )
-        header = Colors.colorize("MAP OVERVIEW", "cyan", "bold")
-        header_zones = Colors.colorize(
-                f"Zones ({len(self.zones)})",
-                "bold"
+        header = f"{'═' * 16} MAP OVERVIEW {'═' * 16}"
+        header = Colors.colorize(header, "cyan", "bold")
+
+        text = f"\n{header}\n\n"
+
+        # General information
+        text += f"{'Number of drones:':<20}{self.nb_drones}\n"
+        text += f"{'Start zone:':<20}{self.start_zone.name}\n"
+        text += f"{'End zone:':<20}{self.end_zone.name}\n"
+
+        # Zones
+        title = f"ZONES ({len(self.zones)})"
+        title = Colors.colorize(title, "magenta", "bold")
+
+        text += f"\n{title}\n"
+        text += f"{'─' * 65}\n"
+
+        columns = f"{'Name':<25}{'X':<6}{'Y':<6}{'Max drones':<15}Type"
+        text += Colors.colorize(columns, "dim") + "\n"
+
+        for zone in self.zones:
+            text += (
+                f"{zone.name:<25}"
+                f"{zone.x:<6}"
+                f"{zone.y:<6}"
+                f"{zone.max_drones:<15}"
+                f"{zone.zone_type}\n"
             )
-        header_connections = Colors.colorize(
-                f"Connections ({len(self.connections)})",
-                "bold"
+
+        # Connections
+        title = f"CONNECTIONS ({len(self.connections)})"
+        title = Colors.colorize(title, "magenta", "bold")
+
+        text += f"\n{title}\n"
+        text += f"{'─' * 65}\n"
+
+        columns = f"{'Name':<40}Max link capacity"
+        text += Colors.colorize(columns, "dim") + "\n"
+
+        for connection in self.connections:
+            text += (
+                f"{connection.name:<40}"
+                f"{connection.max_link_capacity}\n"
             )
-        return (
-            f"\n{header}\n"
-            f"{'─' * 40}\n"
-            f"Number of drones: {self.nb_drones}\n"
-            f"Start zone:  {self.start_zone.name!r}  max_drones={self.start_zone.max_drones}\n"
-            f"End zone:  {self.end_zone.name!r}  max_drones={self.end_zone.max_drones}\n"
-            f"\n{header_zones}\n"
-            f"{zones}\n"
-            f"\n{header_connections}\n"
-            f"{connections}\n"
-            f"{'─' * 40}\n"
-        )
+
+        return text

@@ -11,6 +11,7 @@ class Colors(StrEnum):
     CYAN = "\033[96m"
     WHITE = "\033[97m"
     GRAY = "\033[90m"
+
     ORANGE = "\033[38;5;208m"
     PINK = "\033[38;5;213m"
     PURPLE = "\033[38;5;129m"
@@ -26,6 +27,10 @@ class Colors(StrEnum):
     INDIGO = "\033[38;5;54m"
     LAVENDER = "\033[38;5;183m"
     BEIGE = "\033[38;5;230m"
+    MAROON = "\033[38;5;52m"
+    DARKRED = "\033[38;5;88m"
+    CRIMSON = "\033[38;5;161m"
+
     BOLD = "\033[1m"
     DIM = "\033[2m"
     ITALIC = "\033[3m"

@@ -4,7 +4,7 @@ import sys
 #Project modules
 try:
     from src import Parser, FlyInErrors
-    from src.graph import Simulation
+    from src import Simulation
 except ModuleNotFoundError as e:
     print(f"Error: missing dependency '{e.name}'. "
           f"Install it with: pip install {e.name}", file=sys.stderr)
@@ -54,6 +54,7 @@ def main() -> None:
 
             simulation = Simulation(map_data)
             simulation.run_details()
+
         else:
             parser = Parser(path)
             map_data = parser.get_data()
@@ -68,8 +69,8 @@ def main() -> None:
             print((err))
 
 
-    except Exception as err:
-        print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    # except Exception as err:
+    #     print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 
