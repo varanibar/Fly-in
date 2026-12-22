@@ -1,6 +1,6 @@
 # Built-in modules
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, InitVar
 from enum import IntEnum
 
 # Project modules
@@ -16,14 +16,14 @@ class MovementCosts(IntEnum):
 
 @dataclass
 class Vertex:
-    zone: Zone = field(repr=False)
+    zone: InitVar[Zone]
 
     name: str = field(init=False)
     x: int = field(init=False)
     y: int = field(init=False)
     zone_type: ZoneTypes = field(init=False)
     color: str = field(init=False)
-    max_drones: int = field(init=False)
+    capacity: int = field(init=False)
 
     is_start: bool = False
     is_end: bool = False
@@ -34,38 +34,45 @@ class Vertex:
 
     cost: int = field(init=False)
     occupancy: int = field(init=False, default=0)
-    neighbors: list[Vertex] = field(init=False, default_factory=list, repr=False, compare=False)
 
-    def __post_init__(self) -> None:
-        zone = self.zone
+    neighbors: list[Vertex] = field(
+        init=False,
+        default_factory=list,
+        repr=False,
+        compare=False
+        )
+
+    def __post_init__(self, zone: Zone) -> None:
         self.name = zone.name
         self.x = zone.x
         self.y = zone.y
         self.zone_type=zone.zone_type
         self.color = zone.color
-        self.max_drones = zone.max_drones
+        self.capacity = zone.max_drones
+
         self.is_priority = self.zone_type == ZoneTypes.PRIORITY
         self.is_restricted = self.zone_type == ZoneTypes.RESTRICTED
         self.is_blocked = self.zone_type == ZoneTypes.BLOCKED
+
         self.cost = MovementCosts[self.zone_type.name].value
 
 
 @dataclass
 class Link:
-    connection: Connection = field(repr=False)
+    connection: InitVar[Connection]
 
     name: str = field(init=False)
     start: str  = field(init=False)
     end: str = field(init=False)
-    max_link_capacity:  int = field(init=False)
+    capacity:  int = field(init=False)
 
     occupancy: int = field(init=False, default=0)
 
-    def __post_init__(self) -> None:
-        self.start = self.connection.start
-        self.end = self.connection.end
-        self.name = self.connection.name
-        self.max_link_capacity = self.connection.max_link_capacity
+    def __post_init__(self, connection: Connection) -> None:
+        self.start = connection.start
+        self.end = connection.end
+        self.name = connection.name
+        self.capacity = connection.max_link_capacity
 
 
 class Graph:

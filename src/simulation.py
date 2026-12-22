@@ -13,11 +13,12 @@ from .colors import Colors
 class Drone:
     drone_id: int
     current_vertex: Vertex
+    name: str = field(init=False)
 
     path: list[tuple[int, str]] = field(default_factory=list)
+    path_index: int = field(init=False, default=0)
 
     in_transit: Link | None = field(init=False, default=None)
-    name: str = field(init=False)
 
     def __post_init__(self) -> None:
         self.name = f"D{self.drone_id}"
@@ -30,6 +31,7 @@ class Drone:
             f"name={self.name}, "
             f"current_vertex={self.current_vertex.name!r}, "
             f"path={self.path}, "
+            f"path_index={self.path_index}, "
             f"in_transit={self.in_transit}"
             f")"
         )
@@ -49,6 +51,16 @@ class Turn:
         default_factory=dict
     )
 
+    link_states: dict[str, list[int]] = field(
+        init=False,
+        default_factory=dict
+    )
+
+    vertex_states: dict[str, list[int]] = field(
+        init=False,
+        default_factory=dict
+    )
+
     movements: list[str] = field(
         init=False,
         default_factory=list
@@ -63,55 +75,52 @@ class Turn:
             f"movements={self.movements}"
             f")"
         )
+
     def __str__(self) -> str:
 
-        header = f"{'─' * 19} TURN {self.turn_id} {'─' * 19}"
+        header = f"{'─' * 20} TURN {self.turn_id} {'─' * 20}"
         header = Colors.colorize(header, "magenta", "bold")
 
-        text = f"\n{header}\n"
+        text = f"\n{header}"
 
         # Vertex reservations
         title = Colors.colorize("VERTEX RESERVATIONS", "blue", "bold")
         text += f"\n{title}\n"
-        # text += f"{'─' * 45}\n"
 
         if self.vertex_reservations:
-            columns = f"{'Zone':<25}{'Reserved':<12}Drones"
+            columns = f"{'Zone':<30}{'Reserved':<12}Drones"
             text += Colors.colorize(columns, "dim") + "\n"
 
             for vertex, drones in self.vertex_reservations.items():
                 drone_names = ", ".join(drones)
-                text += f"{vertex:<25}{len(drones):<12}{drone_names}\n"
+                text += f"{vertex:<30}{len(drones):<12}{drone_names}\n"
         else:
             text += Colors.colorize("No vertex reservations", "dim") + "\n"
 
         # Link reservations
         title = Colors.colorize("LINK RESERVATIONS", "blue", "bold")
         text += f"\n{title}\n"
-        # text += f"{'─' * 45}\n"
 
         if self.link_reservations:
-            columns = f"{'Connection':<25}{'Reserved':<12}Drones"
+            columns = f"{'Connection':<30}{'Reserved':<12}Drones"
             text += Colors.colorize(columns, "dim") + "\n"
 
             for link, drones in self.link_reservations.items():
                 drone_names = ", ".join(drones)
-                text += f"{link:<25}{len(drones):<12}{drone_names}\n"
+                text += f"{link:<30}{len(drones):<12}{drone_names}\n"
         else:
             text += Colors.colorize("No link reservations", "dim") + "\n"
 
         # Movements
         title = Colors.colorize("MOVEMENTS", "blue", "bold")
         text += f"\n{title}\n"
-        # text += f"{'─' * 45}\n"
 
         if self.movements:
-            text += " ".join(self.movements) + "\n\n"
+            text += " ".join(self.movements) + "\n"
         else:
-            text += Colors.colorize("No movements", "dim") + "\n\n"
+            text += Colors.colorize("No movements", "dim") + "\n"
 
         return text
-
 
 
 class Simulation:
@@ -125,7 +134,7 @@ class Simulation:
         end = self.graph.end
 
         start.occupancy = self._nb_drones
-        end.max_drones = self._nb_drones
+        end.capacity = self._nb_drones
 
         drones: list[Drone] = []
 
@@ -224,7 +233,7 @@ class Simulation:
                     turn.link_reservations.get(link.name, [])
                     )
 
-                if reserved_capacity >= link.max_link_capacity:
+                if reserved_capacity >= link.capacity:
                     continue # drone can't move to dst because link is fully occupied
 
                 # Check destination capacity on the turn
@@ -238,7 +247,7 @@ class Simulation:
                     )
 
                 if not dst.is_start and not dst.is_end:
-                    if reserved_capacity >= dst.max_drones:
+                    if reserved_capacity >= dst.capacity:
                         continue # drone can't move to dst because dst has reached the max_drone
 
                 # Register the valid state and add it to the queue.
@@ -268,7 +277,7 @@ class Simulation:
                 turn.vertex_reservations.get(src.name, [])
             )
 
-            if src.is_start or reserved_capacity < src.max_drones:
+            if src.is_start or reserved_capacity < src.capacity:
 
                 priority = 0 if src.is_priority else 1
 
@@ -278,7 +287,7 @@ class Simulation:
                     queue, (next_turn, priority, src.name)
                     )
 
-        raise ValueError("No path from start to end")
+        raise ValueError("Syntactically valid map is unsolvable. No path from start to end")
 
     def _plan_simulation(
             self
@@ -315,8 +324,7 @@ class Simulation:
 
                 # Reserve the destination vertex on arrival.
                 # When waiting, this is the current vertex.
-                if dst_name != self.graph.start.name and \
-                    dst_name != self.graph.end.name:
+                if dst_name != self.graph.start.name:
 
                     turn = turns.setdefault(
                         arrival_turn, Turn(arrival_turn)
@@ -328,10 +336,71 @@ class Simulation:
 
         return turns
 
-    def _run_simulation(self) -> None:
-        pass
+    def _run_simulation(
+            self,
+            turns: dict[int, Turn]
+            ) -> None:
 
-    def _create_output(
+        vertices = self.graph.vertices
+        links = self.graph.links
+        max_turn = max(turns, default=0)
+
+        for turn_id in range(1, max_turn + 1):
+
+            turn = turns.setdefault(turn_id, Turn(turn_id))
+
+            for drone in self._drones:
+
+                if drone.path_index == len(drone.path) - 1:
+                    # Drone completed its path
+                    continue
+
+                src = drone.current_vertex
+
+                arrival_turn, dst_name = drone.path[drone.path_index + 1]
+                dst = vertices[dst_name]
+
+                if turn_id < arrival_turn:
+                    # Entering a connection towards a restricted zone
+                    if drone.in_transit is None:
+                        link = links[(src.name, dst.name)]
+
+                        src.occupancy -= 1
+                        link.occupancy += 1
+                        drone.in_transit = link
+
+                    continue
+
+                if src.name == dst.name:
+                    # Waiting in zone
+                    drone.path_index += 1
+                    continue
+
+                if drone.in_transit is not None:
+                    # Leave connection to complete transit
+                    drone.in_transit.occupancy -= 1
+                    drone.in_transit = None
+
+                else:
+                    # Normal movement
+                    src.occupancy -= 1
+
+                dst.occupancy += 1
+                drone.current_vertex = dst
+                drone.path_index += 1
+
+            for vertex_name in self.graph.vertices:
+                vertex = self.graph.vertices[vertex_name]
+                turn.vertex_states[vertex_name] = vertex.occupancy
+
+            for link_name in self.graph.links:
+                link = self.graph.links[link_name]
+                turn.link_states[link.name] = link.occupancy
+
+
+
+
+    def _format_movements(
             self,
             turns: dict[int, Turn]
             ) -> None:
@@ -343,8 +412,9 @@ class Simulation:
                 departure_turn, src_name = src
                 arrival_turn, dst_name = dst
 
-                # Waiting does not create a movement
+
                 if src_name == dst_name:
+                    # Waiting does not create a movement
                     continue
 
                 movement_turn = departure_turn + 1
@@ -359,17 +429,18 @@ class Simulation:
                     # Restricted movement
                     line = f"{drone.name}-{colored_src}-{colored_dst}"
 
-                else:
-                    # Regular movement
-                    line = f"{drone.name}-{colored_dst}"
+                    # Record movement to connection
+                    turns[movement_turn].movements.append(line)
 
-                # Record movement
-                turns[movement_turn].movements.append(line)
+                # Regular movement
+                line = f"{drone.name}-{colored_dst}"
+
+                # Record movement to dst zone
+                turns[arrival_turn].movements.append(line)
 
     def _print_movements(
             self,
-            turns: dict[int, Turn],
-            colored: bool = True
+            turns: dict[int, Turn]
             ) -> None:
 
         for turn_id in sorted(turns):
@@ -383,7 +454,7 @@ class Simulation:
             ) -> None:
 
         turns = self._plan_simulation()
-        self._create_output(turns)
+        self._format_movements(turns)
 
         # Planned paths
         title = f"{'═' * 16} PLANNED PATHS {'═' * 16}"
@@ -395,9 +466,9 @@ class Simulation:
             print(f"{name}: {drone.path}")
 
         # Turn details
-        title = f"{'═' * 16} TURN DETAILS {'═' * 17}"
+        title = f"{'═' * 17} TURN DETAILS {'═' * 17}"
         title = Colors.colorize(title, "cyan", "bold")
-        print(f"\n{title}\n")
+        print(f"\n\n{title}")
 
         for turn_id in sorted(turns):
             print(turns[turn_id])
@@ -407,7 +478,7 @@ class Simulation:
         title = Colors.colorize(title, "cyan", "bold")
         print(f"\n{title}\n")
 
-        self._print_movements(turns, colored=False)
+        self._print_movements(turns)
 
         print(f"\n{'─' * 50}")
         text = f"Total turns: {max(turns, default=0)}"
@@ -419,6 +490,7 @@ class Simulation:
             ) -> None:
 
         turns = self._plan_simulation()
-        self._create_output(turns)
+        self._run_simulation(turns)
+        self._format_movements(turns)
 
         self._print_movements(turns)

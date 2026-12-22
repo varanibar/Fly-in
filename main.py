@@ -69,8 +69,8 @@ def main() -> None:
             print((err))
 
 
-    # except Exception as err:
-    #     print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    except Exception as err:
+        print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 
