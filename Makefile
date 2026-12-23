@@ -9,43 +9,41 @@ RESET = \033[0m # resets all terminal colors and text styles back to their defau
 
 
 #------------TOOLS
-MAIN=main.py
-MAP?=tests/maps/easy/01_linear_path.txt
+MAIN = flyin.py
+MAP ?= tests/maps/easy/01_linear_path.txt
 
 
 #------------FLAGS
 PY = python3
-FLAGS= --warn-return-any \
+FLAGS = --warn-return-any \
 	--warn-unused-ignores \
 	--ignore-missing-imports \
 	--disallow-untyped-defs \
 	--check-untyped-defs
 
 DETAILS = --details
+
 # ------------COMMANDS
 
 install:
 	pip install -r requirements.txt
 
-
 run:
-	$(PY) $(MAIN) $(MAP)
+	@echo "Running: $(BOLD)$(PY) $(MAIN)$(RESET)$(BOLD)$(CYAN)$(MAP)$(RESET)"
+	@$(PY) $(MAIN) $(MAP)
 
 
 run-details:
 	@echo "Running: $(BOLD)$(PY) $(MAIN) $(DETAILS)$(RESET)$(BOLD)$(CYAN)$(MAP)$(RESET)\n"
 	@$(PY) $(MAIN) $(DETAILS) $(MAP)
 
-
 debug:
 	$(PY) -m pdb $(MAIN) $(MAP)
-
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf __pycache__ .mypy_cache
 	rm -rf */__pycache__ */.mypy_cache
-
 
 # /*
 # ** FCLEAN
@@ -57,10 +55,10 @@ lint:
 	clear
 	@status=0; \
 	echo "$(RED)=== flake8 ===$(RESET)"; \
-	$(PY) -m flake8 main.py src/ || status=1; \
+	$(PY) -m flake8 flyin.py src/ || status=1; \
 	echo ""; \
 	echo "$(RED)\n=== mypy ===$(RESET)"; \
- 	$(PY) -m mypy $(FLAGS) main.py src/ || status=1; \
+ 	$(PY) -m mypy $(FLAGS) flyin.py src/ || status=1; \
 	exit $$status
 
 
@@ -68,10 +66,10 @@ lint-strict:
 	clear
 	@status=0; \
 	echo "$(RED)=== flake8 ===$(RESET)"; \
-	$(PY) -m flake8 main.py src/ || status=1; \
+	$(PY) -m flake8 flyin.py src/ || status=1; \
 	echo ""; \
 	echo "$(RED)\n=== mypy ===$(RESET)"; \
- 	$(PY) -m mypy --strict $(FLAGS) main.py src/ || status=1; \
+ 	$(PY) -m mypy --strict $(FLAGS) flyin.py src/ || status=1; \
 	exit $$status
 
 
@@ -80,7 +78,7 @@ lint-strict:
 parse:
 	clear
 	@echo "$(GREEN) Parsing files....$(RESET)"
-	$(PY) main.py tests/invalid_maps/invalid_files/new_parser.txt
+	$(PY) flyin.py tests/invalid_maps/invalid_files/new_parser.txt
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf __pycache__ .mypy_cache
 	rm -rf */__pycache__ */.mypy_cache

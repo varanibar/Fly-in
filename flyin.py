@@ -5,6 +5,7 @@ import sys
 try:
     from src import Parser, FlyInErrors
     from src import Simulation
+    from src import Colors
 except ModuleNotFoundError as e:
     print(f"Error: missing dependency '{e.name}'. "
           f"Install it with: pip install {e.name}", file=sys.stderr)
@@ -43,17 +44,17 @@ def main() -> None:
 
     try:
         if flag:
-            print(f"{BOLD}   Reading file...{RESET}", end="")
-            parser = Parser(path)
-            print(f"{GREEN}{BOLD}  >> Reading successful!{RESET}")
-            print(f"{BOLD}   Parsing data...{RESET}", end="")
 
+            parser = Parser(path)
+            text = "Parsing succesful!"
+            print(f"{Colors.colorize(text, 'green', 'bold')}")
             map_data = parser.get_data()
-            print(f"{GREEN}{BOLD}  >> Data obtained successfully!{RESET}")
             print(map_data)
 
+            text = "Starting simulation..."
+            print(f"{Colors.colorize(text, 'green', 'bold')}")
             simulation = Simulation(map_data)
-            simulation.run_details()
+            simulation.run(details=True)
 
         else:
             parser = Parser(path)
@@ -69,8 +70,8 @@ def main() -> None:
             print((err))
 
 
-    except Exception as err:
-        print(f"\n{RED}{BOLD}   xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
+    # except Exception as err:
+    #     print(f"\n{RED}{BOLD}xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
 
 
 
