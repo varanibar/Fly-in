@@ -1,4 +1,4 @@
-
+# Built-in modules
 from pathlib import Path
 from typing import Any
 from pydantic import ValidationError
@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from .errors import CustomErrors, FlyInErrors, SyntaxErr, RegexErr, PydanticErr
 from .patterns import Patterns
 from .models import Zone, Connection, Map
-
+from .colors import Colors
 
 
 class Parser:
@@ -62,7 +62,7 @@ class Parser:
                 err_msg = f"Allowed keys = {Parser._VALID_KEYS}"
 
             elif key in Parser._UNIQUE_KEYS and \
-                        key in self._seen_keys:
+                    key in self._seen_keys:
                 err_type = "duplicate_key"
                 err_msg = f"{key} must be declared only once"
 
@@ -204,25 +204,29 @@ class Parser:
 
             except ValidationError as err:
                 self._err_list.append(
-                    PydanticErr(
-                    idx=index,
-                    input=value,
-                    err=err
+                        PydanticErr(
+                            idx=index,
+                            input=value,
+                            err=err
+                        )
                     )
-                )
                 return None
             start, end = connection.start, connection.end
             current = frozenset({start, end})
 
             if start not in self._seen_zones or end not in self._seen_zones:
                 err_type = "undefined_zone"
-                err_msg = ("Connections must link only"
-                                " previously defined zones")
+                err_msg = (
+                    "Connections must link only"
+                    " previously defined zones"
+                    )
 
             elif current in self._seen_connections:
                 err_type = "duplicate_connection"
-                err_msg = ("Connections must be unique, "
-                                "a-b and b-a are considered duplicates")
+                err_msg = (
+                    "Connections must be unique, "
+                    "a-b and b-a are considered duplicates"
+                    )
 
             else:
                 self._seen_connections.add(current)
@@ -252,7 +256,7 @@ class Parser:
                 )
             )
 
-    def get_data(self) -> Map:
+    def _get_data(self) -> Map:
         is_first = True
         lines = self._lines
 
@@ -311,3 +315,15 @@ class Parser:
             zones=self._zones,
             connections=self._connections
         )
+
+    def run(
+            self,
+            details: bool = False
+            ) -> Map:
+
+        map_data = self._get_data()
+        if details:
+            text = "Parsing succesful!"
+            print(f"{Colors.colorize(text, 'green', 'bold')}")
+            print(map_data)
+        return map_data

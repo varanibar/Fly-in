@@ -52,24 +52,43 @@ clean:
 
 
 lint:
-	clear
+	@clear
 	@status=0; \
-	echo "$(RED)=== flake8 ===$(RESET)"; \
-	$(PY) -m flake8 flyin.py src/ || status=1; \
-	echo ""; \
-	echo "$(RED)\n=== mypy ===$(RESET)"; \
- 	$(PY) -m mypy $(FLAGS) flyin.py src/ || status=1; \
+	echo "=== flake8 ==="; \
+	if $(PY) -m flake8 $(MAIN) src/; then \
+		echo "$(GREEN)No problems found.$(RESET)"; \
+	else \
+		echo "$(RED)Linting failed.$(RESET)"; \
+		status=1; \
+	fi; \
+	echo "\n=== mypy ==="; \
+	if $(PY) -m mypy $(FLAGS) $(MAIN) src/; then \
+		echo "$(GREEN)No problems found.$(RESET)"; \
+	else \
+		echo "$(RED)Type checking failed.$(RESET)"; \
+		status=1; \
+	fi; \
 	exit $$status
 
 
+
 lint-strict:
-	clear
+	@clear
 	@status=0; \
-	echo "$(RED)=== flake8 ===$(RESET)"; \
-	$(PY) -m flake8 flyin.py src/ || status=1; \
-	echo ""; \
-	echo "$(RED)\n=== mypy ===$(RESET)"; \
- 	$(PY) -m mypy --strict $(FLAGS) flyin.py src/ || status=1; \
+	echo "=== flake8 ==="; \
+	if $(PY) -m flake8 $(MAIN) src/; then \
+		echo "$(GREEN)No problems found.$(RESET)"; \
+	else \
+		echo "$(RED)Linting failed.$(RESET)"; \
+		status=1; \
+	fi; \
+	echo "\n=== mypy ==="; \
+	if $(PY) -m mypy --strict $(FLAGS) $(MAIN) src/; then \
+		echo "$(GREEN)No problems found.$(RESET)"; \
+	else \
+		echo "$(RED)Type checking failed.$(RESET)"; \
+		status=1; \
+	fi; \
 	exit $$status
 
 
@@ -78,7 +97,7 @@ lint-strict:
 parse:
 	clear
 	@echo "$(GREEN) Parsing files....$(RESET)"
-	$(PY) flyin.py tests/invalid_maps/invalid_files/new_parser.txt
+	$(PY) $(MAIN) tests/invalid_maps/invalid_files/new_parser.txt
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf __pycache__ .mypy_cache
 	rm -rf */__pycache__ */.mypy_cache

@@ -1,78 +1,64 @@
+# Built-in modules
 from pathlib import Path
 import sys
+import argparse
 
-#Project modules
+# Project modules
 try:
-    from src import Parser, FlyInErrors
-    from src import Simulation
-    from src import Colors
+    from src import Parser, FlyInErrors, Simulation
+
 except ModuleNotFoundError as e:
-    print(f"Error: missing dependency '{e.name}'. "
-          f"Install it with: pip install {e.name}", file=sys.stderr)
+    if e.name and (e.name == "src" or e.name.startswith("src.")):
+        print(f"Caught {e.__class__.__name__}: "
+              f"missing project module '{e.name}'.",
+              file=sys.stderr)
+    else:
+        print(f"Caught {e.__class__.__name__}: {e}. "
+              f"Please check that all dependencies are installed.",
+              file=sys.stderr)
     sys.exit(1)
+
 except ImportError as e:
-    print(f"Error: failed to import required modules: {e}", file=sys.stderr)
+    print(f"Error: failed to import required modules: {e}",
+          file=sys.stderr)
     sys.exit(1)
 
-
-GREEN = "\033[92m"
-RED = "\033[91m"
-BLUE = "\033[94m"
-CYAN = "\033[96m"
-BOLD = "\033[1m"
-RESET = "\033[0m"
-flags = ["--details"]
 
 def main() -> None:
-    # print(sys.argv)
-    if len(sys.argv) == 2:
-        flag = None
-        path = Path(sys.argv[1])
-    elif len(sys.argv) == 3:
-        if sys.argv[1] not in flags:
-            print(f"{BOLD}   Usage:{RESET} python3 <program_name> <file>")
-            print(f"{BOLD}   Usage:{RESET} python3 <program_name> --details <file>")
-            sys.exit(1)
-        else:
-            flag = sys.argv[1]
-            path = Path(sys.argv[2])
-    else:
-        print(f"{BOLD}   Usage:{RESET} python3 <program_name> <file>")
-        print(f"{BOLD}   Usage:{RESET} python3 <program_name> --details <file>")
-        sys.exit(1)
+    arg_parser = argparse.ArgumentParser(
+            description="Design an efficient drone routing system that"
+            "navigates multiple drones through connected zones.",
+            allow_abbrev=False
+            )
 
+    arg_parser.add_argument(
+        dest="map_path", metavar="map_path", type=Path,
+        help="Path to the file containing the map data"
+        )
+
+    arg_parser.add_argument(
+        "-d", "--details", action="store_true", dest="details", default=False,
+        help="Show detailed infomation about the program's execution"
+        )
+
+    args = arg_parser.parse_args()
+    map_path = args.map_path
+    details = args.details
 
     try:
-        if flag:
+        parser = Parser(map_path)
+        map_data = parser.run(details)
 
-            parser = Parser(path)
-            text = "Parsing succesful!"
-            print(f"{Colors.colorize(text, 'green', 'bold')}")
-            map_data = parser.get_data()
-            print(map_data)
-
-            text = "Starting simulation..."
-            print(f"{Colors.colorize(text, 'green', 'bold')}")
-            simulation = Simulation(map_data)
-            simulation.run(details=True)
-
-        else:
-            parser = Parser(path)
-            map_data = parser.get_data()
-            simulation = Simulation(map_data)
-            simulation.run()
-
-
+        simulation = Simulation(map_data)
+        simulation.run(details)
 
     except FlyInErrors as errors:
-        print(f"{RED}{BOLD}  xx {errors}{RESET}")
+        print(f"xx {errors}")
         for err in errors.details:
             print((err))
 
-
-    # except Exception as err:
-    #     print(f"\n{RED}{BOLD}xx Caught {err.__class__.__name__}:{RESET} {err}{RESET}")
-
+    except Exception as err:
+        print(f"xx Caught {err.__class__.__name__}: {err}")
 
 
 if __name__ == "__main__":

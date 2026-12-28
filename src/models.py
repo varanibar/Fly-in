@@ -38,7 +38,7 @@ class Zone(BaseModel):
         metadata = data.pop("metadata")
 
         if metadata is None:
-            return data # metadata will be filled with default values
+            return data  # metadata will be filled with default values
 
         if not isinstance(metadata, str):
             raise PydanticCustomError(
@@ -91,7 +91,7 @@ class Zone(BaseModel):
         # Update data dictionary with the found tags
         data.update(tags)
 
-        return data # data updated with the processed metadata
+        return data  # data updated with the processed metadata
 
     @field_validator("color", mode="after")
     @classmethod
@@ -148,11 +148,9 @@ class Connection(BaseModel):
             err_type = "too_many_tags"
             err_msg = "Too many parts"
 
-
         elif not separator or not key or not value:
             err_type = "invalid_structure"
             err_msg = "Expected '[max_link_capacity=<positive_integer>]'"
-
 
         elif key != "max_link_capacity":
             err_type = "invalid_tag"
@@ -177,6 +175,7 @@ class Connection(BaseModel):
     @property
     def name(self) -> str:
         return f"{self.start}-{self.end}"
+
 
 @dataclass
 class Map:

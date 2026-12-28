@@ -46,7 +46,7 @@ class Vertex:
         self.name = zone.name
         self.x = zone.x
         self.y = zone.y
-        self.zone_type=zone.zone_type
+        self.zone_type = zone.zone_type
         self.color = zone.color
         self.capacity = zone.max_drones
 
@@ -62,7 +62,7 @@ class Link:
     connection: InitVar[Connection]
 
     name: str = field(init=False)
-    start: str  = field(init=False)
+    start: str = field(init=False)
     end: str = field(init=False)
     capacity:  int = field(init=False)
 
@@ -81,7 +81,6 @@ class Graph:
         self._end_zone = map_data.end_zone
         self._zones = map_data.zones
         self._connections = map_data.connections
-
 
         self.vertices = self._create_vertices()
         self._connect_vertices()
@@ -109,7 +108,6 @@ class Graph:
 
         return vertices
 
-
     def _connect_vertices(self) -> None:
         for connection in self._connections:
             vertex_a = self.vertices[connection.start]
@@ -117,7 +115,6 @@ class Graph:
 
             vertex_a.neighbors.append(vertex_b)
             vertex_b.neighbors.append(vertex_a)
-
 
     def _build_links(self) -> dict[tuple[str, str], Link]:
         links: dict[tuple[str, str], Link] = {}
@@ -130,4 +127,3 @@ class Graph:
             links[(b, a)] = link
 
         return links
-

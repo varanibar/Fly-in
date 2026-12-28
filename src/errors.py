@@ -1,24 +1,20 @@
+# Built-in modules
 from pydantic import ValidationError
 
-
-GREEN = "\033[92m"
-RED = "\033[91m"
-BLUE = "\033[94m"
-CYAN = "\033[96m"
-ORANGE = "\033[38;5;208m"
-BOLD = "\033[1m"
-RESET = "\033[0m"
+# Project modules
+from .colors import Colors as Col
 
 
 class CustomErrors(Exception):
-    _color = GREEN
+    _color = "green"
+
     def __init__(
             self,
             idx: int | None,
             input: str | None,
             type: str,
             msg: str
-        ) -> None:
+            ) -> None:
         super().__init__(msg)
 
         self.idx = idx
@@ -27,7 +23,7 @@ class CustomErrors(Exception):
         self.msg = msg
 
     def __repr__(self) -> str:
-        return(
+        return (
             f"{self.__class__.__name__}("
             f"idx={self.idx}  "
             f"type={self.type}  "
@@ -36,37 +32,40 @@ class CustomErrors(Exception):
         )
 
     def __str__(self) -> str:
-        if self.idx == None:
-            return(
-                F"{BOLD}{self._color}  > Absent data:\n{RESET}"
-                f"          {BOLD}Type: {RESET}{self.type}\n"
-                f"          {BOLD}Msg:  {RESET}{self.msg}\n"
-            )
+        text = ""
+        color = self._color
+        if self.idx is None:
+            header = Col.colorize("  > Absent data:\n", color, "bold")
+        else:
+            header = Col.colorize(f"  > Line {self.idx} -> ", color, "bold")
+            header += f"'{self.input}'\n"
 
-        return(
-            f"{BOLD}{self._color}  > Line {self.idx} -> {RESET}{BOLD}'{self.input}'{RESET}\n"
-            f"          Type: {RESET}{self.type}\n"
-            f"          Msg:  {RESET}{self.msg}\n"
-        )
+        text += header
+        text += Col.colorize("          Type: ", "bold")
+        text += f"{self.type}\n"
+        text += Col.colorize("          Msg: ", "bold")
+        text += f"{self.msg}\n"
+
+        return text
 
 
 class SyntaxErr(CustomErrors):
-    _color = RED
+    _color = "red"
 
 
 class RegexErr(CustomErrors):
-    _color = BLUE
+    _color = "blue"
 
 
 class PydanticErr(CustomErrors):
-    _color = ORANGE
+    _color = "orange"
 
     def __init__(
             self,
             idx: int | None,
             input: str | None,
             err: ValidationError
-        ) -> None:
+            ) -> None:
 
         self.validation_errors = err.errors()
 
@@ -95,6 +94,6 @@ class PydanticErr(CustomErrors):
 class FlyInErrors(Exception):
     def __init__(self, err_list: list[CustomErrors]) -> None:
         self.details = err_list
-        self.msg = f"{RED}{BOLD}Caught {len(err_list)} errors.{RESET}"
+        text = f"Caught {len(err_list)} parsing errors:"
+        self.msg = Col.colorize(text, "red", "bold")
         super().__init__(self.msg)
-

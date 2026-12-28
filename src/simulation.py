@@ -8,6 +8,7 @@ from .graph import Vertex, Link, Graph
 from .colors import Colors
 from .planner import ReservationTable, PathFinder
 
+
 @dataclass
 class Drone:
     drone_id: int
@@ -21,7 +22,6 @@ class Drone:
 
     def __post_init__(self) -> None:
         self.name = f"D{self.drone_id}"
-
 
     def __repr__(self) -> str:
         return (
@@ -66,12 +66,12 @@ class Turn:
     )
 
     def add_movement(
-            self,
-            drone: str,
-            src: str,
-            dst: str,
-            in_transit: bool = False
-        ) -> None:
+                self,
+                drone: str,
+                src: str,
+                dst: str,
+                in_transit: bool = False
+            ) -> None:
 
         self.movements.append((drone, src, dst, in_transit))
 
@@ -122,7 +122,6 @@ class Turn:
 
         print(text)
 
-
     def print_execution(self, graph: Graph) -> None:
 
         links = {link.name: link for link in graph.links.values()}
@@ -162,14 +161,12 @@ class Turn:
 
             print(f"{vertex_name:<30}{occupancy:<12}{drone_names}")
 
-
-        # Vertex states
+        # Link states
         title = Colors.colorize("LINK STATES", "blue", "bold")
         print(f"\n{title}")
 
         columns = f"{'Link':<30}{'Occupancy':<12}Drones"
         print(Colors.colorize(columns, "dim"))
-
 
         for link_name, drones in self.link_states.items():
             drone_names = ", ".join(drones) or "-"
@@ -195,7 +192,7 @@ class Simulation:
 
         drones: list[Drone] = []
 
-        for drone_id in range(1, self._nb_drones +1):
+        for drone_id in range(1, self._nb_drones + 1):
 
             drone = Drone(
                 drone_id=drone_id,
@@ -329,6 +326,9 @@ class Simulation:
             return Colors.colorize(name, vertices[name].color)
 
         for turn_id in sorted(turns):
+            if turn_id == 0:
+                continue
+
             line: list[str] = []
             for drone, src, dst, in_transit in turns[turn_id].movements:
                 if in_transit:
@@ -367,7 +367,6 @@ class Simulation:
         text = "\nSimulation executed succesfully!"
         print(f"{Colors.colorize(text, 'green', 'bold')}")
 
-
         # Turn details
         print_title("SIMULATION EXECUTION")
 
@@ -382,10 +381,10 @@ class Simulation:
         text = f"Total turns: {max(turns, default=0)}"
         print(paint(text, "yellow", "bold"))
 
-
     def run(
             self,
-            details: bool = False
+            details: bool = False,
+            count: bool = False
             ) -> None:
 
         turns = self._plan_simulation()
@@ -394,4 +393,3 @@ class Simulation:
             self._print_details(turns)
         else:
             self._print_movements(turns)
-

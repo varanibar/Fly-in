@@ -1,6 +1,7 @@
 # Built-in modules
 from enum import StrEnum
 
+
 class Colors(StrEnum):
     BLACK = "\033[30m"
     RED = "\033[91m"
@@ -44,6 +45,8 @@ class Colors(StrEnum):
             color: str,
             format: str = ""
             ) -> str:
+        color_code: Colors | str = ""
+        format_code: Colors | str = ""
 
         if color.upper() == "RAINBOW":
             rainbow = [
@@ -63,8 +66,7 @@ class Colors(StrEnum):
 
             return f"{colored_text}{cls.RESET}"
 
-
-        color_code = cls.__members__.get(color.upper(), "")
-        format_code = cls.__members__.get(format.upper(), "")
+        color_code = cls.__members__.get(color.upper()) or ""
+        format_code = cls.__members__.get(format.upper()) or ""
 
         return f"{color_code}{format_code}{text}{cls.RESET}"

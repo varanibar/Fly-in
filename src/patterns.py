@@ -1,7 +1,8 @@
-
+# Built-in modules
 from typing import Any
 from .errors import RegexErr
 import re
+
 
 class Patterns:
     _PAIR = r"""
@@ -19,9 +20,9 @@ class Patterns:
     _ZONE = r"""
             (?P<name>[^\s]+)      # one or more of any non-whitespace character
             [ ]+               # one or more spaces
-            (?P<x>[^\s\[\]]+)  # A character except: any whitespace and []
+            (?P<x>[^\s\[\]]+)  # A character except any whitespace and []
             [ ]+               # one or more spaces
-            (?P<y>[^\s\[\]]+)  # A character except: any whitespace and []
+            (?P<y>[^\s\[\]]+)  # A character except any whitespace and []
             (?:                # Optional metadata
                 [ ]+           # One or more spaces
                 \[             # '['
@@ -32,9 +33,9 @@ class Patterns:
         """
 
     _CONNECTION = r"""
-            (?P<start>[^-\s]+) # one or more chars except '-' and any whitespace
+            (?P<start>[^-\s]+) # one or more chars except '-' and whitespace
             -                  # dash
-            (?P<end>[^-\s]+)   # one or more chars except '-' and any whitespace
+            (?P<end>[^-\s]+)   # one or more chars except '-' and whitespace
             (?:                # Optional
                 [ ]+           # One or more spaces
                 \[             # '['
@@ -85,4 +86,3 @@ class Patterns:
             )
 
         return match.groupdict()
-

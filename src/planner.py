@@ -1,24 +1,25 @@
 # Built-in modules
-from __future__ import annotations #postpones the evaluation of type annotations
-from typing import TYPE_CHECKING # recognize Turn without importing it at runtime
+from __future__ import annotations  # postpones the evaluation of type annot
+from typing import TYPE_CHECKING  # recognize Turn w/o importing it at runtime
 import heapq
 
 # Project modules
 if TYPE_CHECKING:
-    from.simulation import Turn, Drone
+    from .simulation import Turn, Drone
 from .graph import Vertex, Link, Graph
+
 
 class ReservationTable:
     def __init__(self, graph: Graph) -> None:
 
         self.graph = graph
-        self.turns:dict[int, Turn] = {}
+        self.turns: dict[int, Turn] = {}
 
     def vertex_has_room(
-            self,
-            turn_id: int,
-            vertex: Vertex
-        ) -> bool:
+                self,
+                turn_id: int,
+                vertex: Vertex
+            ) -> bool:
 
         from .simulation import Turn
 
@@ -31,10 +32,10 @@ class ReservationTable:
         return reserved_capacity < vertex.capacity
 
     def link_has_room(
-            self,
-            turn_id: int,
-            link: Link
-        ) -> bool:
+                self,
+                turn_id: int,
+                link: Link
+            ) -> bool:
 
         from .simulation import Turn
 
@@ -83,6 +84,7 @@ class ReservationTable:
                     dst_name, []
                 ).append(drone.name)
 
+
 class PathFinder:
     def __init__(
             self,
@@ -95,7 +97,7 @@ class PathFinder:
 
     def find_path(
             self
-            )-> list[tuple[int, str]]:
+            ) -> list[tuple[int, str]]:
 
         reservations = self.reservations
         start = self.graph.start
@@ -154,12 +156,12 @@ class PathFinder:
                 # drone starts its movement (movement_turn).
                 link = links[(src.name, dst.name)]
                 if not reservations.link_has_room(movement_turn, link):
-                    continue # drone can't move: link is fully reserved
+                    continue  # drone can't move: link is fully reserved
 
                 # Check destination capacity on the turn
                 # when the drone arrives at the vertex.
                 if not reservations.vertex_has_room(arrival_turn, dst):
-                    continue # drone can't move: vertex is fully reserved
+                    continue  # drone can't move: vertex is fully reserved
 
                 # Register the valid state and add it to the queue.
                 previous[state] = (turn_id, name)
@@ -191,9 +193,10 @@ class PathFinder:
                     queue, (next_turn, priority, src.name)
                     )
 
-        raise ValueError("Syntactically valid map is unsolvable. No path from start to end")
-
-
+        raise ValueError(
+            "Syntactically valid map is unsolvable. "
+            "No path from start to end"
+            )
 
     def _build_path(
             self,
