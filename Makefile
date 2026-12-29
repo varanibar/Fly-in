@@ -110,7 +110,7 @@ test:
 		$(PY) $(MAIN) "$$file" | awk '{print} END {print "$(YELLOW)$(BOLD)Total turns:", NR, "\n$(RESET)"}'; \
 	done
 
-test-compact:
+run-total:
 	@find "$(MAP_DIR)" -type f -name "*.txt" -printf "%h\n"| sort -u | while read -r dir; do \
 		printf "\n$(BOLD)$(CYAN)====== $$dir ======$(RESET)\n"; \
 		for file in "$$dir"/*.txt; do \
