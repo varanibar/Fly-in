@@ -56,9 +56,11 @@ def main() -> None:
         print(f"xx {errors}")
         for err in errors.details:
             print((err))
+        sys.exit(1)
 
     except Exception as err:
         print(f"xx Caught {err.__class__.__name__}: {err}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

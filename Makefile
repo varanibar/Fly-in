@@ -4,13 +4,15 @@ RED = \033[1;91m
 BLUE = \033[94m
 CYAN = \033[96m
 ORANGE = \033[38;5;208m
+YELLOW = \033[93m
 BOLD = \033[1m
 RESET = \033[0m # resets all terminal colors and text styles back to their default normal state.
 
 
 #------------TOOLS
 MAIN = flyin.py
-MAP ?= tests/maps/easy/01_linear_path.txt
+MAP ?= maps/easy/01_linear_path.txt
+MAP_DIR ?= maps
 
 
 #------------FLAGS
@@ -102,5 +104,25 @@ parse:
 	rm -rf __pycache__ .mypy_cache
 	rm -rf */__pycache__ */.mypy_cache
 
+test:
+	@find "$(MAP_DIR)" -type f -name "*.txt" | sort | while read -r file; do \
+		echo "$(BOLD)—————— $$file ——————$(RESET)"; \
+		$(PY) $(MAIN) "$$file" | awk '{print} END {print "$(YELLOW)$(BOLD)Total turns:", NR, "\n$(RESET)"}'; \
+	done
 
-.PHONY: install, run, debug, clean, lint, lint-strict, parse
+test-compact:
+	@find "$(MAP_DIR)" -type f -name "*.txt" -printf "%h\n"| sort -u | while read -r dir; do \
+		printf "\n$(BOLD)$(CYAN)====== $$dir ======$(RESET)\n"; \
+		for file in "$$dir"/*.txt; do \
+			printf "%-45s" "$$(basename "$$file")" ; \
+			output=$$($(PY) $(MAIN) "$$file" 2>/dev/null); \
+			status=$$?; \
+			if [ "$$status" -eq 0 ]; then \
+				printf "%s" "$$output" | awk 'END {print "$(YELLOW)$(BOLD)Total turns:", NR, "$(RESET)"}'; \
+			else \
+				echo "$(RED)FAILED$(RESET)"; \
+			fi; \
+		done; \
+	done
+
+.PHONY: install, run, debug, clean, lint, lint-strict, parse, test
