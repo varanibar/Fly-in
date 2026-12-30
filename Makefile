@@ -5,12 +5,14 @@ BLUE = \033[94m
 CYAN = \033[96m
 ORANGE = \033[38;5;208m
 YELLOW = \033[93m
+
 # ------------FORMATS
 BOLD = \033[1m
 RESET = \033[0m
 
 # ------------TOOLS
-PY = python3
+UV = uv
+PY = $(UV) run python3
 MAIN = flyin.py
 MAP ?= maps/easy/01_linear_path.txt
 MAP_DIR ?= maps
@@ -28,11 +30,12 @@ DETAILS = --details
 # ------------COMMANDS
 
 help:
+	@printf "\n$(CYAN)$(BOLD)>>>>>> Welcome to Fly-in! <<<<<<$(RESET)\n\n"
 	@printf "$(YELLOW)$(BOLD)Available Commands:$(RESET)\n\n"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "help" "Display available commands"
-	@printf "$(GREEN)  %-18s$(RESET) %s\n" "install" "Install project dependencies"
+	@printf "$(GREEN)  %-18s$(RESET) %s\n" "install" "Create or synchronize the project environment"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "run" "Run a single map"
-	@printf "$(GREEN)  %-18s$(RESET) %s\n" "debug" "Run the simulation with pdb"
+	@printf "$(GREEN)  %-18s$(RESET) %s\n" "debug" "Run the program with pdb"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "clean" "Remove Python caches"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "fclean" "Remove Python caches and virtual environment"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "lint" "Run flake8 and mypy with required flags"
@@ -46,24 +49,34 @@ help:
 	@printf "  make run-all-summary MAP_DIR=maps/hard\n\n"
 
 
-install:
-	@printf "Installing project dependencies...\n"
-	@$(PY) -m pip install -r requirements.txt
+install: check-uv
+	@printf "Synchronizing project environment...\n"
+	@$(UV) sync
+	@printf "$(GREEN)Installation completed.$(RESET)\n"
 
 
-run:
+check-uv:
+	@if ! command -v $(UV) >/dev/null 2>&1; then \
+		printf "$(RED)Error: UV is not installed.$(RESET)\n"; \
+		printf "Installation instructions: https://docs.astral.sh/uv/\n"; \
+		exit 1; \
+	fi
+
+
+run: check-uv
 	@printf "Running: $(BOLD)$(PY) $(MAIN) $(CYAN)$(MAP)$(RESET)\n"
 	@$(PY) $(MAIN) "$(MAP)"
 
 
-debug:
+debug: check-uv
 	@printf "Running: $(BOLD)$(PY) -m pdb $(MAIN) $(CYAN)$(MAP)$(RESET)\n\n"
 	@$(PY) -m pdb $(MAIN) "$(MAP)"
 
 
 clean:
 	@printf "Removing Python cache directories...\n"
-	@find . -type d -name "__pycache__" -prune -exec rm -rf {} +
+	@find . -path "./$(VENV)" -prune -o \
+		-type d -name "__pycache__" -prune -exec rm -rf {} +
 	@find . -type d -name ".mypy_cache" -prune -exec rm -rf {} +
 	@printf "$(GREEN)Cleanup completed.$(RESET)\n"
 
@@ -74,11 +87,11 @@ fclean: clean
 	@printf "$(GREEN)Full cleanup completed.$(RESET)\n"
 
 
-lint:
+lint: check-uv
 	@clear
 	@status=0; \
 	printf "=== flake8 ===\n"; \
-	if $(PY) -m flake8 --extend-exclude=$(VENV) .; then \
+	if $(PY) -m flake8 .; then \
 		printf "$(GREEN)No problems found.$(RESET)\n"; \
 	else \
 		printf "$(RED)Linting failed.$(RESET)\n"; \
@@ -95,7 +108,7 @@ lint:
 	exit $$status
 
 
-lint-strict:
+lint-strict: check-uv
 	@clear
 	@status=0; \
 	printf "=== flake8 ===\n"; \
@@ -118,12 +131,16 @@ lint-strict:
 
 # ------------ADDITIONAL COMMANDS
 
-run-details:
+run-details: check-uv
 	@printf "Running: $(BOLD)$(PY) $(MAIN) $(DETAILS) $(CYAN)$(MAP)$(RESET)\n\n"
 	@$(PY) $(MAIN) $(DETAILS) "$(MAP)"
 
 
-run-all:
+run-all: check-uv
+	@if [ ! -d "$(MAP_DIR)" ]; then \
+		printf "$(RED)Error: Directory '%s' does not exist.$(RESET)\n" "$(MAP_DIR)"; \
+		exit 1; \
+	fi
 	@printf "Running all maps in $(BOLD)$(CYAN)$(MAP_DIR)$(RESET)\n"
 	@find "$(MAP_DIR)" -type f -name "*.txt" -printf "%h\n"| sort -u | while read -r dir; do \
 		printf "\n$(BOLD)$(CYAN)>>>>>>>>>>>>>>> %s $(RESET)\n\n" "$$dir"; \
@@ -145,7 +162,11 @@ run-all:
 	done
 
 
-run-all-summary:
+run-all-summary: check-uv
+	@if [ ! -d "$(MAP_DIR)" ]; then \
+		printf "$(RED)Error: Directory '%s' does not exist.$(RESET)\n" "$(MAP_DIR)"; \
+		exit 1; \
+	fi
 	@printf "Running all maps in $(BOLD)$(CYAN)$(MAP_DIR)$(RESET) (summary mode)\n"
 	@find "$(MAP_DIR)" -type f -name "*.txt" -printf "%h\n"| sort -u | while read -r dir; do \
 		printf "\n$(BOLD)$(CYAN)>>>>>>>>>>>>>>> %s $(RESET)\n\n" "$$dir"; \
@@ -166,5 +187,5 @@ run-all-summary:
 	printf "\n"
 
 
-.PHONY: help install run debug clean fclean lint lint-strict \
+.PHONY: help install check-uv run debug clean fclean lint lint-strict \
 	run-details run-all run-all-summary

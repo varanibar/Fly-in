@@ -1,0 +1,17 @@
+[project]
+name = "fly-in"
+version = "0.1.0"
+readme = "README.md"
+authors = [
+    { name = "Veronica Aranibar", email = "varaniba@student.codam.nl" }
+]
+requires-python = ">=3.13,<3.15"
+dependencies = [
+    "pydantic>=2.14.4",
+]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.5.0",
+    "mypy>=2.5.0",
+]
