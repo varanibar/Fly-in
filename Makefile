@@ -33,6 +33,7 @@ help:
 	@printf "\n$(CYAN)$(BOLD)>>>>>> Welcome to Fly-in! <<<<<<$(RESET)\n\n"
 	@printf "$(YELLOW)$(BOLD)Available Commands:$(RESET)\n\n"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "help" "Display available commands"
+	@printf "$(GREEN)  %-18s$(RESET) %s\n" "check-uv" "Check whether uv is installed"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "install" "Create or synchronize the project environment"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "run" "Run a single map"
 	@printf "$(GREEN)  %-18s$(RESET) %s\n" "debug" "Run the program with pdb"
@@ -49,18 +50,18 @@ help:
 	@printf "  make run-all-summary MAP_DIR=maps/hard\n\n"
 
 
-install: check-uv
-	@printf "Synchronizing project environment...\n"
-	@$(UV) sync
-	@printf "$(GREEN)Installation completed.$(RESET)\n"
-
-
 check-uv:
 	@if ! command -v $(UV) >/dev/null 2>&1; then \
 		printf "$(RED)Error: UV is not installed.$(RESET)\n"; \
 		printf "Installation instructions: https://docs.astral.sh/uv/\n"; \
 		exit 1; \
 	fi
+
+
+install: check-uv
+	@printf "Synchronizing project environment...\n"
+	@$(UV) sync
+	@printf "$(GREEN)Installation completed.$(RESET)\n"
 
 
 run: check-uv
