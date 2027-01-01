@@ -1,0 +1,24 @@
+nb_drones: 3
+
+start_hub: start 0 0
+hub: roof 1 0
+hub: a 3 0
+hub: b 4 0
+hub: c 5 0
+hub: d 6 0
+hub: e 7 0
+hub: f 8 0
+hub: g 9 0
+hub: h 10 0
+end_hub: goal 2 0
+
+connection: start-roof
+connection: roof-goal
+connection: start-a [max_link_capacity=0]
+connection: start-b [max_link_capacity=1.5]
+connection: start-c [max_link_capacity=-1]
+connection: start-d [max_link_capacity=]
+connection: start-e [max_link_capacity=many]
+connection: start-f [max_link_capacity=1 max_link_capacity=2]
+connection: start-g [max_drones=2]
+connection: start-h [speed=2]

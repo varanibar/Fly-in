@@ -1,0 +1,24 @@
+# 11 normal to restricted
+#
+# Tests how movement time changes when a route goes from a normal
+# hub to a restricted one. 'wide' holds three drones, but only one
+# drone at a time can occupy 'narrow'.
+#
+# Expected behavior
+# - D1 enters 'wide' on turn 1, crosses on turn 2 and reaches 'narrow'
+#   on turn 3.
+# - Leaving 'narrow' for the normal goal takes just one turn.
+# - One drone reaches 'goal' every turn from turn 4 through turn 7.
+#
+# The optimal schedule takes 7 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: wide 1 0 [zone=normal color=blue max_drones=3]
+hub: narrow 2 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 3 0 [color=red]
+
+connection: start-wide [max_link_capacity=4]
+connection: wide-narrow [max_link_capacity=4]
+connection: narrow-goal [max_link_capacity=4]

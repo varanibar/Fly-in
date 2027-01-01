@@ -1,0 +1,28 @@
+# 03 all metadata and endpoint capacity
+#
+# Tests all four zone types and different orders of metadata tags.
+# Both endpoints specify max_drones=1, while the direct connection
+# is listed in reverse and can carry all 1000 drones at once.
+#
+# Expected behavior
+# - The parser accepts the tags and both endpoint capacities.
+# - The simulator allows the full fleet at 'start' and 'goal'.
+# - All 1000 drones travel directly from 'start' to 'goal' on turn 1.
+#
+# The optimal schedule takes 1 turn.
+
+nb_drones: 1000
+
+start_hub: start -1 0 [zone=normal color=green max_drones=1]
+hub: fast 0 1 [max_drones=4 zone=priority color=blue]
+hub: slow 0 -1 [color=yellow zone=restricted max_drones=2]
+hub: closed 0 1 [zone=blocked color=purple]
+end_hub: goal 1 0 [max_drones=1 color=red zone=normal]
+
+connection: goal-start [max_link_capacity=1000]
+connection: start-fast [max_link_capacity=4]
+connection: fast-goal
+connection: start-slow
+connection: slow-goal
+connection: start-closed
+connection: closed-goal

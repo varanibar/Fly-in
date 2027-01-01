@@ -1,0 +1,22 @@
+# 00 priority
+#
+# Tests how the planner breaks a tie between two equally fast routes.
+# The normal route appears first in the file, and both routes take
+# two turns. Choosing 'priority' shows that zone type breaks the tie.
+#
+# Expected behavior
+# - D1 enters 'priority' on turn 1 and reaches 'goal' on turn 2.
+#
+# The optimal route takes 2 turns.
+
+nb_drones: 1
+
+start_hub: start 0 0 [color=green]
+hub: normal 1 1 [zone=normal color=blue]
+hub: priority 1 -1 [zone=priority]
+end_hub: goal 2 0 [color=red]
+
+connection: start-normal
+connection: normal-goal
+connection: start-priority
+connection: priority-goal

@@ -1,0 +1,21 @@
+# 09 link bottleneck
+#
+# Tests whether the planner enforces a link's capacity even when
+# the destination has room. Only two drones can cross 'start-wide'
+# per turn, while 'wide' and the outgoing link can handle all four.
+#
+# Expected behavior
+# - Two drones enter 'wide' on turn 1 and the other two wait at 'start'.
+# - On turn 2, the first pair reaches 'goal' as the second enters 'wide'.
+# - The second pair reaches 'goal' on turn 3.
+#
+# The optimal schedule takes 3 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: wide 1 0 [zone=normal color=blue max_drones=4]
+end_hub: goal 2 0 [color=red]
+
+connection: start-wide [max_link_capacity=2]
+connection: wide-goal [max_link_capacity=4]

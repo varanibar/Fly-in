@@ -1,0 +1,21 @@
+# 10 restricted link reuse
+#
+# Tests whether a link can accept new departures on the second turn
+# of a restricted crossing. The link and 'middle' each fit two drones,
+# so the second pair can follow the first by exactly one turn.
+#
+# Expected behavior
+# - On turn 1, the first pair starts crossing to 'middle'.
+# - On turn 2, the first pair arrives as the second starts crossing.
+# - The pairs reach 'goal' on turns 3 and 4.
+#
+# The optimal schedule takes 4 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: middle 1 0 [zone=restricted color=orange max_drones=2]
+end_hub: goal 2 0 [color=red]
+
+connection: start-middle [max_link_capacity=2]
+connection: middle-goal [max_link_capacity=2]

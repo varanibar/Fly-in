@@ -1,0 +1,21 @@
+nb_drones: 3
+
+start_hub: start 0 0
+hub: roof 1 0
+station: extra 3 0
+hub extra 3 0
+hub:extra1 3 0
+hub: extra-zone 3 0
+hub: extra zone 3 0
+hub: extra:zone 3 0
+hub: missing_y 3
+hub: decimal_x 3.5 0
+hub: decimal_y 3 0.5
+hub: text_x abc 0
+hub: too_many 3 0 2
+hub: inline 3 0 # comment
+  # indented comment
+end_hub: goal 2 0
+
+connection: start-roof
+connection: roof-goal

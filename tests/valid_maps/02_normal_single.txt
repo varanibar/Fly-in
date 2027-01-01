@@ -1,0 +1,20 @@
+# 02 normal single
+#
+# Tests whether a drone can enter a normal hub on the same turn
+# that another drone leaves it. The hub and both links each have
+# room for just one drone.
+#
+# Expected behavior
+# - On turn 2, D1 reaches 'goal' as D2 enters 'middle'.
+# - One drone reaches 'goal' every turn from turn 2 through turn 5.
+#
+# The optimal schedule takes 5 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: middle 1 0 [zone=normal color=blue max_drones=1]
+end_hub: goal 2 0 [color=red]
+
+connection: start-middle [max_link_capacity=1]
+connection: middle-goal [max_link_capacity=1]

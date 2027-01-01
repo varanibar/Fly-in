@@ -1,0 +1,20 @@
+# 06 restricted single
+#
+# Tests when a drone starts occupying a restricted hub. Both links
+# can carry all four drones, but the hub has room for only one.
+#
+# Expected behavior
+# - D1 spends turn 1 in transit and reaches 'restricted' on turn 2.
+# - D2 can start crossing on turn 2 and arrive as D1 leaves on turn 3.
+# - Only one drone occupies 'restricted' at a time.
+#
+# The optimal schedule takes 6 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: restricted 1 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 2 0 [color=red]
+
+connection: start-restricted [max_link_capacity=4]
+connection: restricted-goal [max_link_capacity=4]

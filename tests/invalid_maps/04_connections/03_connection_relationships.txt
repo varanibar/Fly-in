@@ -1,0 +1,18 @@
+nb_drones: 3
+
+start_hub: start 0 0
+hub: roof 1 0
+hub: a 3 0
+end_hub: goal 2 0
+
+connection: start-future
+
+hub: future 4 0
+
+connection: start-roof
+connection: roof-goal
+connection: start-missing
+connection: start-roof
+connection: roof-start
+connection: start-roof [max_link_capacity=2]
+connection: a-a

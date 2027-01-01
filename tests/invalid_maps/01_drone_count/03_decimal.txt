@@ -1,0 +1,8 @@
+nb_drones: 2.5
+
+start_hub: start 0 0
+hub: roof 1 0
+end_hub: goal 2 0
+
+connection: start-roof
+connection: roof-goal

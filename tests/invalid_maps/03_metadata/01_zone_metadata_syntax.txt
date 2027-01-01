@@ -1,0 +1,16 @@
+nb_drones: 3
+
+start_hub: start 0 0
+hub: roof 1 0
+hub: missing_close 3 0 [zone=normal
+hub: missing_open 3 0 zone=normal]
+hub: nested 3 0 [[zone=normal]]
+hub: no_equals 3 0 [zone normal]
+hub: missing_key 3 0 [=normal]
+hub: missing_value 3 0 [zone=]
+hub: comma 3 0 [zone=normal,color=blue]
+hub: repeated 3 0 [zone=normal zone=priority]
+end_hub: goal 2 0
+
+connection: start-roof
+connection: roof-goal

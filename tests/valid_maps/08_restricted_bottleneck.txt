@@ -1,0 +1,24 @@
+# 08 restricted bottleneck
+#
+# Tests how the planner handles a bottleneck between restricted hubs.
+# 'wide' holds two drones and 'narrow' holds one. Every link can
+# carry all four drones, so 'narrow' limits how fast they can finish.
+#
+# Expected behavior
+# - Entering each restricted hub takes two turns.
+# - Drones may wait at 'start' or 'wide' to avoid arriving together.
+# - On turn 4, D1 occupies 'narrow' while D2 is still crossing to it.
+# - One drone reaches 'goal' every turn from turn 5 through turn 8.
+#
+# The optimal schedule takes 8 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: wide 1 0 [zone=restricted color=orange max_drones=2]
+hub: narrow 2 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 3 0 [color=red]
+
+connection: start-wide [max_link_capacity=4]
+connection: wide-narrow [max_link_capacity=4]
+connection: narrow-goal [max_link_capacity=4]

@@ -1,0 +1,20 @@
+nb_drones: 3
+
+start_hub: start 0 0
+hub: roof 1 0
+hub: type_unknown 3 0 [zone=unknown]
+hub: type_case 3 0 [zone=Normal]
+hub: cap_zero 3 0 [max_drones=0]
+hub: cap_negative 3 0 [max_drones=-1]
+hub: cap_decimal 3 0 [max_drones=1.5]
+hub: cap_text 3 0 [max_drones=many]
+hub: cap_empty 3 0 [max_drones=]
+hub: color_digits 3 0 [color=blue2]
+hub: color_underscore 3 0 [color=dark_blue]
+hub: extra_tag 3 0 [speed=2]
+hub: wrong_tag 3 0 [max_link_capacity=2]
+hub: multiple 3 0 [zone=unknown color=red_ max_drones=0]
+end_hub: goal 2 0
+
+connection: start-roof
+connection: roof-goal

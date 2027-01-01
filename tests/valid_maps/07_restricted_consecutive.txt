@@ -1,0 +1,23 @@
+# 07 restricted consecutive
+#
+# Tests whether the planner applies the two-turn entry cost to each
+# restricted hub in succession. Every hub along the way and every
+# link has room for one drone.
+#
+# Expected behavior
+# - D1 reaches 'first' on turn 2, 'second' on turn 4 and 'goal' on turn 5.
+# - On turn 3, D2 can enter 'first' while D1 is crossing to 'second'.
+# - The remaining drones reach 'goal' one turn apart.
+#
+# The optimal schedule takes 8 turns.
+
+nb_drones: 4
+
+start_hub: start 0 0 [color=green]
+hub: first 1 0 [zone=restricted color=orange max_drones=1]
+hub: second 2 0 [zone=restricted color=orange max_drones=1]
+end_hub: goal 3 0 [color=red]
+
+connection: start-first [max_link_capacity=1]
+connection: first-second [max_link_capacity=1]
+connection: second-goal [max_link_capacity=1]

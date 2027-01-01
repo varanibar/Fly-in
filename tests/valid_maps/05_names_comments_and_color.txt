@@ -1,0 +1,29 @@
+# 05 names, comments and color
+#
+# Tests how the parser handles unusual hub names and a custom color.
+# Every hub lies on the only route, so each connection must resolve
+# its names exactly as written.
+#
+# Expected behavior
+# - The parser skips full-line comments before and between declarations.
+# - It accepts 'chartreuse' and preserves digits, punctuation and accents.
+# - D1 visits '123', 'roof.one', 'mid@2' and 'estación' in order,
+#   then reaches 'goal!'.
+#
+# The optimal route takes 5 turns.
+
+nb_drones: 1
+
+start_hub: S_1 0 0
+hub: 123 1 0
+hub: roof.one 2 -1 [color=chartreuse]
+hub: mid@2 3 0
+hub: estación 4 0
+end_hub: goal! 5 0
+
+# Connections between zones with diverse names
+connection: S_1-123
+connection: 123-roof.one
+connection: roof.one-mid@2
+connection: mid@2-estación
+connection: estación-goal!
