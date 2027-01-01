@@ -1,7 +1,9 @@
 # Built-in modules
 from typing import Any
-from .errors import RegexErr
 import re
+
+# Project modules
+from .errors import RegexErr
 
 
 class Patterns:
@@ -9,7 +11,7 @@ class Patterns:
             [ ]*              # Zero or more spaces
             (?P<key>[\w]+)    # Any word character
             :[ ]+             # Colon followed by one or more spaces
-            (?P<value>[^:]+)  # one or more chars except ':'
+            (?P<value>.+)  # any character (except for line terminators)
         """
 
     _NB_DRONES = r"""

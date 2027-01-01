@@ -67,16 +67,16 @@ class Zone(BaseModel):
             key, separator, value = tag.partition("=")
 
             if not separator or not key or not value:
-                err_type = "invalid_format"
-                err_msg = f"Invalid format: '{tag}'. Expected <tag>=<value>"
+                err_type = "invalid_structure"
+                err_msg = f"Found invalid: '{tag}'. Expected <tag>=<value>"
 
             elif key in tags:
                 err_type = "duplicate_tag"
                 err_msg = f"Duplicate metadata tag: '{key}'"
 
             elif key not in valid_tags:
-                err_type = "unknown_tag"
-                err_msg = f"Unknown metadata tag: '{key}'"
+                err_type = "invalid_tag"
+                err_msg = f"Allowed tags = {valid_tags}"
 
             else:
                 tags[key] = value
@@ -93,16 +93,28 @@ class Zone(BaseModel):
 
         return data  # data updated with the processed metadata
 
+    @field_validator("x", "y", "max_drones", mode="before")
+    @classmethod
+    def validate_integer(cls, value: str) -> str:
+        integer_pattern = r"^[+-]?\d+$"
+
+        if not re.fullmatch(integer_pattern, value):
+            raise PydanticCustomError(
+                "invalid_integer",
+                "Value must be an integer"
+            )
+
+        return value
+
     @field_validator("color", mode="after")
     @classmethod
     def validate_color(cls, color: str) -> str:
-
         color_pattern = r"^[a-zA-Z]+$"
 
         if not re.fullmatch(color_pattern, color):
             raise PydanticCustomError(
                 "invalid_color",
-                "Color must be a single word string"
+                "Color must be a single word string containing only ASCII letters"
             )
 
         return color
@@ -136,7 +148,7 @@ class Connection(BaseModel):
             return data
 
         parts = metadata.split()
-        key, separator, value = metadata.partition("=")
+        key, separator, value = metadata.strip().partition("=")
 
         if metadata.isspace():
             err_type = "empty_string"
@@ -154,7 +166,7 @@ class Connection(BaseModel):
 
         elif key != "max_link_capacity":
             err_type = "invalid_tag"
-            err_msg = "Expected '[max_link_capacity=...]'"
+            err_msg = "Allowed tag: 'max_link_capacity'"
 
         else:
             data[key] = value
