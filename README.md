@@ -449,7 +449,7 @@ The standard output follows the movement format specified in the subject:
 | --- | --- | --- |
 | Arrival at a zone | `D<ID>-<zone>` | `D1-junction` |
 | Crossing towards a restricted zone | `D<ID>-<from>-<to>` | `D1-start-slow_path1` |
-| Waiting | No output | — |
+| Waiting | No output | - |
 
 Each line represents a simulation turn and contains the corresponding drone movements.
 
@@ -503,9 +503,15 @@ These results demonstrate the performance of the implemented strategy on the sup
 
 ## Resources
 
-- [W3Schools — Dijkstra’s Algorithm](https://www.w3schools.com/dsa/dsa_algo_graphs_dijkstra.php) introduces weighted shortest paths.
-- [Python regular expressions](https://docs.python.org/3/library/re.html) and [Pydantic validators](https://docs.pydantic.dev/latest/concepts/validators/) cover the two stages of input validation.
+- [W3Schools - Dijkstra’s Algorithm](https://www.w3schools.com/dsa/dsa_algo_graphs_dijkstra.php) introduces weighted shortest paths.
+- [GeeksForGeeks - Python heapq.heapify() Method](https://www.geeksforgeeks.org/python/python-heapq-heapify-method/)
 - For further reading, David Silver’s [Cooperative Pathfinding](https://ojs.aaai.org/index.php/AIIDE/article/download/18726/18503) discusses planning through space and time with reservations.
+- [Python regular expressions](https://docs.python.org/3/library/re.html) and [Pydantic validators](https://docs.pydantic.dev/latest/concepts/validators/) cover the two stages of input validation.
+- [Regex101](https://regex101.com/)
+- [GeeksForGeeks - Python Argparse Module](https://www.geeksforgeeks.org/python/command-line-option-and-argument-parsing-using-argparse-in-python/)
+- [Python argparse](https://docs.python.org/3/library/argparse.html)
+- [PEP 257 - Docstring Conventions](https://peps.python.org/pep-0257/)
+- [Comments and Docstrings](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)
 
 ### AI Usage
 

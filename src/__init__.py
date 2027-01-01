@@ -1,3 +1,5 @@
+"""Expose the map parser, parsing errors, simulation, and terminal colors."""
+
 from .parser import Parser
 from .errors import FlyInErrors
 from .simulation import Simulation

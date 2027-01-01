@@ -1,21 +1,27 @@
-# Built-in modules
+"""Define and validate the data models used to represent a map."""
+
+# Standard library modules
+import re
 from typing import Any
 from enum import StrEnum
+from dataclasses import dataclass
+
+# Third-party modules
 from pydantic import (
     BaseModel,
     Field,
     model_validator,
     field_validator
-    )
-from dataclasses import dataclass
+)
 from pydantic_core import PydanticCustomError
-import re
 
 # Project modules
 from .colors import Colors
 
 
 class ZoneTypes(StrEnum):
+    """Define the supported zone types."""
+
     NORMAL = "normal"
     BLOCKED = "blocked"
     RESTRICTED = "restricted"
@@ -23,6 +29,13 @@ class ZoneTypes(StrEnum):
 
 
 class Zone(BaseModel):
+    """Represent and validate a zone declared in the map file.
+
+    Stores the zone's name, coordinates, type, color, and capacity.
+    Optional properties are assigned default values when no
+    corresponding metadata is provided.
+    """
+
     name: str
     x: int
     y: int
@@ -35,10 +48,25 @@ class Zone(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def parse_metadata(cls, data: dict[str, Any]) -> dict[str, Any]:
+        """Extract and validate the metadata tags of a zone.
+
+        Args:
+            data: Dictionary containing the parsed zone declaration.
+
+        Returns:
+            A dictionary containing the zone fields and any
+            properties extracted from the metadata.
+
+        Raises:
+            PydanticCustomError: If the metadata format or tags
+                are invalid.
+        """
+        # Remove the raw metadata before Pydantic validates the model fields.
         metadata = data.pop("metadata")
 
         if metadata is None:
-            return data  # metadata will be filled with default values
+            # Pydantic assigns default values to the omitted fields.
+            return data
 
         if not isinstance(metadata, str):
             raise PydanticCustomError(
@@ -88,14 +116,28 @@ class Zone(BaseModel):
         if "zone" in tags:
             tags["zone_type"] = tags.pop("zone")
 
-        # Update data dictionary with the found tags
+        # Merge the extracted metadata into the fields validated by Pydantic.
         data.update(tags)
 
-        return data  # data updated with the processed metadata
+        return data
 
     @field_validator("x", "y", "max_drones", mode="before")
     @classmethod
     def validate_integer(cls, value: str) -> str:
+        """Validate the integer format of coordinates and capacity.
+
+        Args:
+            value: String containing the value to validate.
+
+        Returns:
+            The validated string before conversion to an integer.
+
+        Raises:
+            PydanticCustomError: If the value does not represent
+                an integer.
+        """
+        # Validate the integer format before Pydantic converts the string.
+        # This prevents values such as "2.0" from being accepted as integers.
         integer_pattern = r"^[+-]?\d+$"
 
         if not re.fullmatch(integer_pattern, value):
@@ -109,6 +151,18 @@ class Zone(BaseModel):
     @field_validator("color", mode="after")
     @classmethod
     def validate_color(cls, color: str) -> str:
+        """Validate the format of a zone's color name.
+
+        Args:
+            color: Color name to validate.
+
+        Returns:
+            The validated color name.
+
+        Raises:
+            PydanticCustomError: If the color is empty or contains
+                characters other than ASCII letters.
+        """
         color_pattern = r"^[a-zA-Z]+$"
 
         if not re.fullmatch(color_pattern, color):
@@ -122,7 +176,18 @@ class Zone(BaseModel):
     @field_validator("name", mode="after")
     @classmethod
     def validate_name(cls, name: str) -> str:
+        """Validate the format of a zone name.
 
+        Args:
+            name: Zone name to validate.
+
+        Returns:
+            The validated zone name.
+
+        Raises:
+            PydanticCustomError: If the name is empty or contains
+                dashes or whitespace.
+        """
         name_pattern = r"^[^-\s]+$"
 
         if not re.fullmatch(name_pattern, name):
@@ -135,16 +200,40 @@ class Zone(BaseModel):
 
 
 class Connection(BaseModel):
+    """Represent and validate a connection between two zones.
+
+    Stores the names of the connected zones and the maximum
+    capacity of the connection. A default capacity is assigned
+    when no metadata is provided.
+    """
+
     start: str
     end: str
     max_link_capacity: int = Field(default=1, gt=0)
 
+    model_config = {"extra": "forbid"}  # reject unknown attributes
+
     @model_validator(mode="before")
     @classmethod
     def parse_metadata(cls, data: dict[str, Any]) -> dict[str, Any]:
+        """Extract and validate the metadata tag of a connection.
+
+        Args:
+            data: Dictionary containing the parsed connection declaration.
+
+        Returns:
+            A dictionary containing the connection fields and
+            any capacity extracted from the metadata.
+
+        Raises:
+            PydanticCustomError: If the metadata format or tag
+                is invalid.
+        """
+        # Remove the raw metadata before Pydantic validates the model fields.
         metadata = data.pop("metadata")
 
         if metadata is None:
+            # Pydantic assigns default values to the omitted fields.
             return data
 
         parts = metadata.split()
@@ -174,9 +263,42 @@ class Connection(BaseModel):
 
         raise PydanticCustomError(err_type, err_msg)
 
+    @field_validator("max_link_capacity", mode="before")
+    @classmethod
+    def validate_integer(cls, value: str) -> str:
+        """Validate the integer format of the connection capacity.
+
+        Args:
+            value: String containing the value to validate.
+
+        Returns:
+            The validated string before conversion to an integer.
+
+        Raises:
+            PydanticCustomError: If the value does not represent
+                an integer.
+        """
+        integer_pattern = r"^[+-]?\d+$"
+
+        if not re.fullmatch(integer_pattern, value):
+            raise PydanticCustomError(
+                "invalid_integer",
+                "Value must be an integer"
+            )
+
+        return value
+
     @model_validator(mode="after")
     def validate_start_end(self) -> "Connection":
+        """Ensure that the connection joins two distinct zones.
 
+        Returns:
+            The validated connection.
+
+        Raises:
+            PydanticCustomError: If both endpoints refer to
+                the same zone.
+        """
         if self.start != self.end:
             return self
 
@@ -186,11 +308,18 @@ class Connection(BaseModel):
 
     @property
     def name(self) -> str:
+        """Return the connection name in start-end format."""
         return f"{self.start}-{self.end}"
 
 
 @dataclass
 class Map:
+    """Store the complete map data after parsing and validation.
+
+    Groups the number of drones, start and end zones, intermediate
+    zones, and connections required to construct the graph.
+    """
+
     nb_drones: int
     start_zone: Zone
     end_zone: Zone
@@ -198,6 +327,7 @@ class Map:
     connections: list[Connection]
 
     def __repr__(self) -> str:
+        """Return a detailed string representation for debugging."""
         zones = "".join(
             f"        {zone!r},\n"
             for zone in self.zones
@@ -208,7 +338,7 @@ class Map:
             for connection in self.connections
         )
 
-        return (
+        text = (
             f"{self.__class__.__name__}(\n"
             f"    nb_drones={self.nb_drones},\n\n"
             f"    start_zone={self.start_zone!r},\n\n"
@@ -218,8 +348,10 @@ class Map:
             f")"
         )
 
-    def __str__(self) -> str:
+        return text
 
+    def __str__(self) -> str:
+        """Return a formatted and colored overview of the map."""
         header = f"{'═' * 16} MAP OVERVIEW {'═' * 16}"
         header = Colors.colorize(header, "cyan", "bold")
 
