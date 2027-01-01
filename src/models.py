@@ -114,7 +114,7 @@ class Zone(BaseModel):
         if not re.fullmatch(color_pattern, color):
             raise PydanticCustomError(
                 "invalid_color",
-                "Color must be a single word string containing only ASCII letters"
+                "Color must be a single word string containing only letters"
             )
 
         return color
