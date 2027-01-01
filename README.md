@@ -124,7 +124,9 @@ The parser skips empty lines and lines beginning with `#`. Comments must be plac
 | `hub: name x y` | An intermediate zone. All zones require unique names and integer coordinates. | `hub: roof 1 0` |
 | `connection: a-b` | A bidirectional link between two distinct, previously declared zones. Declaring `b-a` as well is a duplicate. | `connection: start-roof` |
 
-Use a space after the colon. Zone names cannot contain whitespace or dashes. The parser also reserves `:` for the separator between a key and its value.
+At least one space must follow the colon separating the declaration key from
+its value. Zone names can contain any character except dashes and whitespace,
+including numbers, underscores, punctuation and Unicode characters.
 
 Optional metadata follows the declaration in square brackets. Separate tags with spaces and use each tag at most once. Zone tags may appear in any order.
 
@@ -157,7 +159,10 @@ Since the `start_hub` and `end_hub` must accommodate all drones, their specified
 
 | Declaration | Validation |
 | --- | --- |
+| `hub: roof 3 -1` | Valid declaration. |
 | `hub: roof 3 -1 [zone=restricted max_drones=2]` | Valid declaration. The specified capacity is respected. |
+| `hub: roof:1 3 -1` | Valid declaration. Colons are allowed in zone names. |
+| `hub: étage@2 3 -1` | Valid declaration. Unicode characters and punctuation are allowed. |
 | `hub: roof-1 3 -1` | Invalid syntax. Zone names cannot contain dashes. |
 | `hub: roof 3 -1 [max_drones=0]` | Invalid value. The capacity must be positive. |
 | `hub: roof 3 -1 [zone=unknown]` | Invalid value. The zone type is not recognized. |
@@ -182,13 +187,27 @@ Assuming `start` and `roof` have already been declared:
 | `connection: start-unknown` | Invalid. Both zones must have been previously declared. |
 | `connection: start-roof [max_link_capacity=0]` | Invalid value. The capacity must be positive. |
 | `connection: roof-start` | Invalid if `start-roof` has already been declared, since connections are bidirectional. |
+h their causes and line numbers where available.
 
 ### Validation implementation
 
-[Regular expressions](src/patterns.py) check each line’s structure with [`re.fullmatch`](https://docs.python.org/3/library/re.html#re.fullmatch). This lets the [Pydantic validators](https://docs.pydantic.dev/latest/concepts/validators/) focus on field values and metadata. The [parser](src/parser.py) checks relationships across lines and collects [errors](src/errors.py) with their causes and line numbers where available.
+Validation is divided into three stages:
 
-Parsing errors stop the program before planning begins. A well-formed map with no route to the goal passes parsing and is reported as unsolvable during planning.
+- **[Regular expressions](src/patterns.py):** extract key-value pairs and validate the structure
+  of each declaration using [`re.fullmatch`](https://docs.python.org/3/library/re.html#re.fullmatch)..
+- **[Pydantic model validators](https://docs.pydantic.dev/latest/concepts/validators/):** validate individual fields and metadata, including
+  zone names, integer coordinates, zone types, positive capacities, valid
+  metadata tags and relationships between fields.
+- **[Parser](src/parser.py):** validates relationships between declarations, including zone
+  uniqueness, connection uniqueness, previously declared zones and the
+  presence of exactly one start and one end hub.
 
+[Errors](src/errors.py) are collected throughout parsing and reported with their corresponding
+causes and line numbers where applicable.
+
+Parsing errors stop the program before planning begins. A syntactically valid
+map with no accessible route to the destination passes parsing and is reported
+as unsolvable during planning.
 ## Architecture
 
 The project separates input validation, graph construction, path planning and simulation execution. Each component has a specific responsibility, keeping the validated map data independent from the evolving state of the simulation.
